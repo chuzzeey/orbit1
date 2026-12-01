@@ -1,0 +1,58 @@
+"use client";
+
+import { AnimatedCardStack, AppIcon } from "../dashboard-components";
+import { useDashboard } from "../dashboard-context";
+
+export default function CardsPage() {
+  const { cardLocked, setCardLocked, user } = useDashboard();
+
+  return (
+    <div className="banking-page cards-page">
+      <header className="banking-page-heading">
+        <div>
+          <p className="banking-eyebrow">CARDS</p>
+          <h1>Your card</h1>
+          <p>Card design and controls available in this concept.</p>
+        </div>
+      </header>
+
+      <div className="cards-page-grid">
+        <section className="overview-card-gallery cards-page-preview" aria-label="Animated Orbit card styles">
+          <div className="overview-card-gallery-heading">
+            <div><p className="banking-eyebrow">CARD EXPLORER</p><b>Discover your card style</b></div>
+            <span>4 STYLES</span>
+          </div>
+          <AnimatedCardStack className="cards-page-card-stack" locked={cardLocked} user={user} />
+          <p className="cards-page-caption">Fictional card designs · no card has been issued</p>
+        </section>
+
+        <section className="banking-panel card-controls-panel">
+          <p className="banking-eyebrow">CARD CONTROLS</p>
+          <h2>Manage card preview</h2>
+          <p>Try the lock interaction. This changes only the card illustration in this browser.</p>
+          <div className="card-control-row">
+            <span className="card-control-icon"><AppIcon name={cardLocked ? "lock" : "unlock"} size={18} /></span>
+            <span><b>Card lock</b><small>{cardLocked ? "Preview is locked" : "Preview is unlocked"}</small></span>
+            <button aria-pressed={cardLocked} className={cardLocked ? "card-toggle active" : "card-toggle"} onClick={() => setCardLocked((locked) => !locked)} type="button">
+              <span />
+              <span className="visually-hidden">{cardLocked ? "Unlock card preview" : "Lock card preview"}</span>
+            </button>
+          </div>
+          <div className="card-preview-disclosure"><AppIcon name="help" size={16} /><p>No card number, expiry date, security code, network, or payment controls are connected to the illustration.</p></div>
+        </section>
+      </div>
+
+      <section className="banking-panel card-details-panel">
+        <div className="banking-panel-heading">
+          <div><p className="banking-eyebrow">CARD DETAILS</p><h2>Linked account</h2></div>
+        </div>
+        <dl>
+          <div><dt>Card type</dt><dd>Debit concept</dd></div>
+          <div><dt>Cardholder</dt><dd>{user}</dd></div>
+          <div><dt>Account</dt><dd>Everyday checking ···· 2048</dd></div>
+          <div><dt>Card status</dt><dd>{cardLocked ? "Preview locked" : "Illustration only"}</dd></div>
+        </dl>
+      </section>
+    </div>
+  );
+}
