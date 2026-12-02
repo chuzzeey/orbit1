@@ -2706,6 +2706,100 @@ h1, h2, h3 { font-family: var(--font-display); }
 .account-detail-information dl > div,.transaction-detail-list > div { display: flex; justify-content: space-between; gap: 15px; padding: 11px 0; border-bottom: 1px solid #edf0e9; }
 .account-detail-information dt,.transaction-detail-list dt { color: #879289; font-size: 9px; }
 .account-detail-information dd,.transaction-detail-list dd { margin: 0; color: #4a5b4e; font-size: 9px; font-weight: 600; text-align: right; }
+.account-detail-information dd { display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
+.account-detail-information .account-rank-value { gap: 8px; }
+.account-rank-value > span { display: inline-flex; align-items: baseline; gap: 4px; }
+.account-rank-value small { color: #879289; font-size: 7px; font-weight: 600; }
+.account-rank-insignia { width: 30px; height: 26px; fill: none; stroke: #647b55; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+.account-detail-copy { min-height: 25px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 3px 5px; border: 1px solid transparent; border-radius: 6px; color: #71836f; background: transparent; cursor: pointer; transition: background .16s ease,color .16s ease,border-color .16s ease; }
+.account-detail-copy:hover { border-color: #e2e9dc; background: #f7f9f4; }
+.account-detail-copy:focus-visible { outline: 2px solid #8da981; outline-offset: 2px; }
+.account-detail-copy.is-copied { border-color: #dce8d5; color: #52754b; background: #eff5e9; }
+.account-detail-copy-icon { display: grid; place-items: center; }
+.account-detail-copy.is-copied .account-detail-copy-icon { animation: account-copy-pop .2s ease-out; }
+.account-detail-copy-label { color: inherit; font-size: 7px; font-weight: 650; }
+.account-detail-copy-error { color: #a44d43 !important; }
+@keyframes account-copy-pop { from { opacity: .4; transform: scale(.72); } to { opacity: 1; transform: scale(1); } }
+.account-number-reveal-trigger { display: inline-flex; align-items: center; gap: 7px; padding: 5px 7px; border: 1px solid #e2e9dc; border-radius: 6px; color: #526a4d; background: #f8faf6; font: 650 9px var(--font-body); letter-spacing: .3px; cursor: pointer; transition: background .16s ease,border-color .16s ease; }
+.account-number-reveal-trigger:hover { border-color: #cbd9c3; background: #f0f5eb; }
+.account-number-reveal-trigger:focus-visible { outline: 2px solid #8da981; outline-offset: 2px; }
+.account-otp-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(25,39,31,.48);
+  backdrop-filter: blur(20px) saturate(.62);
+  -webkit-backdrop-filter: blur(20px) saturate(.62);
+  overflow-y: auto;
+}
+.account-otp-modal {
+  position: relative;
+  width: min(430px,calc(100vw - 40px));
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  margin: auto;
+  overflow-y: auto;
+  padding: 30px;
+  border: 1px solid rgba(255,255,255,.82);
+  border-radius: 17px;
+  background: #fffefa;
+  box-shadow: 0 28px 90px rgba(13,27,19,.3);
+  animation: account-otp-in .24s cubic-bezier(.2,.75,.25,1) both;
+}
+
+.account-modal-open .banking-sidebar,
+.account-modal-open .banking-topbar,
+.account-modal-open .banking-mobile-nav {
+  filter: blur(4px);
+}
+@keyframes account-otp-in { from { opacity: 0; transform: translateY(9px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.account-otp-close { position: absolute; top: 14px; right: 14px; width: 31px; height: 31px; display: grid; place-items: center; border: 1px solid #e6ebe2; border-radius: 50%; color: #748176; background: #fff; cursor: pointer; }
+.account-otp-close:hover { color: #35483a; background: #f6f8f2; }
+.account-otp-icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; color: #5e7b54; background: #eef4e8; }
+.account-otp-modal > .banking-eyebrow { margin: 17px 0 6px; color: #718969; font-size: 8px; }
+.account-otp-modal h2 { margin: 0; color: #34463a; font: 650 22px var(--font-display); letter-spacing: -.5px; }
+.account-otp-description { margin: 8px 0 0; color: #7d897f; font-size: 10px; line-height: 1.6; }
+.account-otp-verification-label { margin: 12px 0 4px; color: #718969; font-size: 8px; font-weight: 700; letter-spacing: 1px; }
+.account-otp-verification-copy { margin: 0; color: #7d897f; font-size: 9px; line-height: 1.5; }
+.account-otp-inputs { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 8px; margin-top: 21px; }
+.account-otp-inputs input { width: 100%; min-width: 0; height: 48px; padding: 0; border: 1px solid #dfe7dc; border-radius: 8px; outline: none; color: #35483a; background: #fff; font: 650 18px var(--font-display); text-align: center; }
+.account-otp-inputs input:disabled { color: #a3aca2; background: #f5f7f2; cursor: not-allowed; opacity: 1; }
+.account-otp-destination { display: grid; gap: 4px; margin-top: 14px; padding: 11px 12px; border: 1px solid #e8ece4; border-radius: 8px; background: #fafbf8; text-align: center; }
+.account-otp-destination > span { color: #879283; font-size: 7px; font-weight: 700; letter-spacing: .7px; }
+.account-otp-destination > b { color: #4a5d4d; font-size: 11px; letter-spacing: .4px; }
+.account-otp-destination > small { color: #929b92; font-size: 8px; }
+.account-otp-unavailable { margin: 12px 0 0; padding: 10px 11px; border: 1px solid #e8ece4; border-radius: 8px; color: #7d897f; background: #f8f9f6; font-size: 9px; line-height: 1.5; }
+.account-otp-verification-error { margin: 8px 0 0; color: #a44d43; font-size: 9px; line-height: 1.4; text-align: center; }
+.account-otp-error {
+  margin-top: 10px;
+  padding: 11px 12px;
+  border: 1px solid #ead8d4;
+  border-radius: 9px;
+  background: #fff8f6;
+  text-align: left;
+}
+.account-otp-error strong { display: block; color: #7d4038; font-size: 10px; }
+.account-otp-error p { margin: 4px 0 0; color: #927169; font-size: 9px; line-height: 1.45; }
+.account-otp-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255,255,255,.45);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: account-otp-spin .75s linear infinite;
+}
+@keyframes account-otp-spin { to { transform: rotate(360deg); } }
+.account-otp-modal .account-otp-submit { margin-top: 13px; }
+.account-otp-modal .account-otp-submit:disabled { transform: none; opacity: .55; cursor: not-allowed; }
+.account-otp-resend { display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 13px; color: #909a90; font-size: 8px; }
+.account-otp-resend button { padding: 2px; border: 0; color: #879283; background: transparent; font: 600 8px var(--font-body); }
+.account-otp-resend button:disabled { cursor: not-allowed; }
 .account-detail-information > p { margin: 13px 0 0; color: #8d978e; font-size: 8px; line-height: 1.55; }
 .account-detail-empty { display: grid; justify-items: center; gap: 9px; padding: 27px 12px; color: #88948b; text-align: center; }
 .account-detail-empty > span { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 50%; color: #73866a; background: #f0f4e9; }
@@ -2959,6 +3053,67 @@ h1, h2, h3 { font-family: var(--font-display); }
   .account-detail-balance { min-height: 130px; padding: 17px; }
   .account-detail-balance strong { font-size: 29px; }
   .account-detail-type { gap: 5px; padding: 7px 8px; font-size: 8px; }
+  .account-otp-backdrop { padding: 14px; }
+  .account-otp-modal {
+    width: min(430px,calc(100vw - 28px));
+    max-height: calc(100vh - 28px);
+    max-height: calc(100dvh - 28px);
+    padding: 18px 16px 14px;
+    overflow: hidden;
+  }
+  .account-otp-close {
+    top: 10px;
+    right: 10px;
+  }
+  .account-otp-icon {
+    width: 36px;
+    height: 36px;
+  }
+  .account-otp-modal > .banking-eyebrow {
+    margin-top: 10px;
+  }
+  .account-otp-modal h2 {
+    font-size: 21px;
+    line-height: 1.08;
+  }
+  .account-otp-description {
+    margin-top: 5px;
+    font-size: 9px;
+    line-height: 1.48;
+  }
+  .account-otp-verification-label { margin-top: 8px; }
+  .account-otp-inputs {
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .account-otp-inputs input {
+    height: 38px;
+    font-size: 16px;
+  }
+  .account-otp-destination {
+    margin-top: 8px;
+    padding: 7px 10px;
+  }
+  .account-otp-unavailable {
+    margin-top: 8px;
+    padding: 7px 10px;
+    line-height: 1.35;
+  }
+  .account-otp-error {
+    margin-top: 8px;
+    padding: 8px 10px;
+  }
+  .account-otp-error strong { font-size: 9px; }
+  .account-otp-error p { font-size: 8px; }
+  .account-otp-modal .account-otp-submit {
+    min-height: 46px;
+    margin-top: 8px;
+  }
+  .account-otp-resend {
+    display: none;
+  }
+  .account-otp-inputs { gap: 6px; }
+  .account-otp-inputs input { height: 44px; font-size: 16px; }
   .transaction-detail-summary { padding: 24px 15px 20px; }
   .transaction-detail-list { padding: 8px 15px 14px; }
   .cards-page-grid { gap: 10px; }

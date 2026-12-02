@@ -27,7 +27,7 @@ export default function ProfilePage() {
     event.preventDefault();
     const message = updateDisplayName(name);
     setError(message);
-    setSavedMessage(message ? "" : "Display name saved for this browser session. Other details remain only in this page preview.");
+    setSavedMessage(message ? "" : "Display name saved for this browser session. Other details remain only in this page.");
   }
 
   function updateProfileField(field, value) {
@@ -83,7 +83,7 @@ export default function ProfilePage() {
             </div>
             {error && <p className="profile-form-error" role="alert">{error}</p>}
             {savedMessage && <p className="profile-form-success" role="status">{savedMessage}</p>}
-            <button className="banking-submit-button" type="submit">Save profile preview</button>
+            <button className="banking-submit-button" type="submit">Save profile</button>
           </form>
           <p className="profile-note">The display name is saved to this browser session. Other fields stay in page memory only. Do not enter real sensitive information.</p>
         </section>

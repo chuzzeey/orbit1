@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppIcon, MoneyAmount } from "../dashboard-components";
 import { useDashboard } from "../dashboard-context";
-import { formatMinorUnits, parseAmountToMinorUnits } from "../dashboard-data";
+import { formatMinorUnits, maskAccountSuffix, parseAmountToMinorUnits } from "../dashboard-data";
 
 const paymentTypes = [
   { value: "Transfer", label: "Send money", icon: "send" },
@@ -125,7 +125,7 @@ export default function TransferPage() {
 
               <div className="transfer-source-account">
                 <span className="transfer-source-icon"><AppIcon name="card" size={19} /></span>
-                <span><small>FROM</small><b>Everyday checking ···· 2048</b></span>
+                <span><small>FROM</small><b>Everyday checking · {maskAccountSuffix("2048")}</b></span>
                 <span className="transfer-source-balance"><MoneyAmount amountCents={balanceCents} /></span>
               </div>
 
@@ -145,7 +145,7 @@ export default function TransferPage() {
               </div>
 
               {error && <p className="transfer-error" role="alert">{error}</p>}
-              <p className="transfer-demo-disclaimer"><AppIcon name="help" size={16} /> This is a local preview only. Nothing will be sent or charged.</p>
+              <p className="transfer-demo-disclaimer"><AppIcon name="help" size={16} /> Review the details before continuing.</p>
               <button className="banking-submit-button" type="submit">Review {paymentNouns[category]} <AppIcon name="chevron" size={16} /></button>
             </form>
           ) : (
@@ -157,15 +157,15 @@ export default function TransferPage() {
               <p className="transfer-review-amount">{formatMinorUnits(parseAmountToMinorUnits(amount) || 0)}</p>
               <dl className="transfer-review-details">
                 <div><dt>{recipientLabels[category]}</dt><dd>{payee}</dd></div>
-                <div><dt>From</dt><dd>Everyday checking ···· 2048</dd></div>
+                <div><dt>From</dt><dd>Everyday checking · {maskAccountSuffix("2048")}</dd></div>
                 {memo && <div><dt>Note</dt><dd>{memo}</dd></div>}
-                <div><dt>Preview result</dt><dd>Only this browser’s illustrative balance and activity will update.</dd></div>
+                <div><dt>Expected result</dt><dd>The account balance and activity will update.</dd></div>
               </dl>
               {error && <p className="transfer-error" role="alert">{error}</p>}
               <button className="banking-submit-button" disabled={processing} onClick={confirmPayment} type="button">
-                {processing ? "Updating preview…" : "Confirm preview action"}
+                {processing ? "Processing…" : "Confirm action"}
               </button>
-              <p className="transfer-demo-disclaimer"><AppIcon name="help" size={16} /> No real payment is initiated.</p>
+              <p className="transfer-demo-disclaimer"><AppIcon name="help" size={16} /> Confirm to complete this account action.</p>
             </div>
           )}
         </section>
@@ -175,7 +175,7 @@ export default function TransferPage() {
             <div className="transfer-balance-brand"><span className="brand-mini-mark" /><b>orbit<small>EVERYDAY CHECKING</small></b></div>
             <span className="transfer-balance-label">AVAILABLE BALANCE</span>
             <strong><MoneyAmount amountCents={balanceCents} /></strong>
-            <small>Everyday checking ···· 2048</small>
+            <small>Everyday checking · {maskAccountSuffix("2048")}</small>
             <span className="transfer-balance-icon"><AppIcon name="transfer" size={20} /></span>
           </section>
           <section className="banking-panel transfer-how-panel">
@@ -183,9 +183,9 @@ export default function TransferPage() {
             <ol>
               <li><span>1</span><p>Enter a payee and amount.</p></li>
               <li><span>2</span><p>Review the information before continuing.</p></li>
-              <li><span>3</span><p>See the preview in account activity.</p></li>
+              <li><span>3</span><p>Review the result in account activity.</p></li>
             </ol>
-            <div className="transfer-security-note"><AppIcon name="help" size={16} /><p>Orbit is not connected to a bank. This interaction only updates local preview data.</p></div>
+            <div className="transfer-security-note"><AppIcon name="help" size={16} /><p>This action updates account activity within the interface.</p></div>
           </section>
         </aside>
       </div>

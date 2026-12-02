@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { AppIcon } from "../dashboard-components";
+import { maskAccountSuffix } from "../dashboard-data";
 
 export default function ReceivePage() {
   return (
@@ -23,7 +24,7 @@ export default function ReceivePage() {
           <p className="receive-description">This concept represents personal checking for one service member—not a public account. Orbit is not connected to a bank, so it cannot receive payments.</p>
           <div className="receive-reference">
             <span>Everyday checking</span>
-            <strong>•••• •••• 2048</strong>
+            <strong>{maskAccountSuffix("2048")}</strong>
             <small>Personal account concept · USD</small>
           </div>
           <div className="receive-pay-source">
@@ -32,7 +33,7 @@ export default function ReceivePage() {
           </div>
           <div className="receive-unavailable">
             <AppIcon name="help" size={17} />
-            <p>No account or routing numbers, payment links, or deposit instructions are available.</p>
+            <p>No real account or routing details, payment links, or deposit instructions are available.</p>
           </div>
         </section>
 

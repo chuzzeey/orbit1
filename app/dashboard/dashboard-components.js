@@ -97,7 +97,7 @@ export function AnimatedCardStack({ user, locked = false, className = "" }) {
     <div
       className={classNames}
       role="img"
-      aria-label={locked ? "Orbit debit card styles, preview locked" : "Orbit debit card concepts in Discover, Visa, Mastercard, and Orbit styles"}
+      aria-label={locked ? "Orbit debit card styles, display locked" : "Orbit debit card styles in Discover, Visa, Mastercard, and Orbit"}
     >
       {cardConcepts.map(({ type, network }) => (
         <div aria-hidden="true" className={`overview-demo-card overview-demo-card-${type}`} key={type}>
@@ -116,7 +116,7 @@ export function AnimatedCardStack({ user, locked = false, className = "" }) {
           </div>
         </div>
       ))}
-      {locked && <div aria-hidden="true" className="cards-page-lock-overlay"><AppIcon name="lock" size={18} />Preview locked</div>}
+      {locked && <div aria-hidden="true" className="cards-page-lock-overlay"><AppIcon name="lock" size={18} />Display locked</div>}
     </div>
   );
 }

@@ -12,6 +12,8 @@ export const initialTransactions = [
 ];
 
 export const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+export const accountHolderName = "Bryon Anthony";
+export const demoRoutingNumber = "256074974";
 export const checkingBalanceCents = 284065;
 export const savingsBalanceCents = 125000000;
 export const savingsGoalCents = 245000;
@@ -21,6 +23,11 @@ export const accounts = [
   { id: "checking", name: "Everyday checking", type: "Checking", suffix: "2048", currency: "USD", balanceCents: checkingBalanceCents },
   { id: "savings", name: "Orbit savings", type: "Savings", suffix: "7302", currency: "USD", balanceCents: savingsBalanceCents },
 ];
+
+export function maskAccountSuffix(suffix) {
+  const visibleDigits = String(suffix).slice(-4);
+  return `${"*".repeat(9 - visibleDigits.length)}${visibleDigits}`;
+}
 
 export function toMinorUnits(amount) {
   return Math.round(amount * 100);
@@ -38,7 +45,6 @@ export function formatMinorUnits(amountCents) {
 }
 
 export function getTransactionDisplayDetail(transaction) {
-  if (transaction.detail.endsWith("Simulated locally")) return `${transaction.category} preview · local only`;
   return transaction.detail.replace(" · Card ending 2048", " · Debit card · 2048");
 }
 

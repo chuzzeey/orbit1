@@ -103,7 +103,7 @@ export default function DashboardLayout({ children }) {
     try {
       savedState = window.sessionStorage.getItem(storageKey);
     } catch {
-      setSessionError("This browser blocked the saved account preview. Enable session storage, then sign in again.");
+      setSessionError("This browser blocked the saved account state. Enable session storage, then sign in again.");
       return;
     }
 
@@ -112,11 +112,11 @@ export default function DashboardLayout({ children }) {
       try {
         parsedState = JSON.parse(savedState);
       } catch {
-        setSessionError("The saved account preview could not be read. Sign out and sign in again to continue.");
+        setSessionError("The saved account state could not be read. Sign out and sign in again to continue.");
         return;
       }
       if (!isStoredPreviewState(parsedState)) {
-        setSessionError("The saved account preview has an unexpected format. Sign out and sign in again to continue.");
+        setSessionError("The saved account state has an unexpected format. Sign out and sign in again to continue.");
         return;
       }
       const seededTransactionsById = new Map(initialTransactions.map((transaction) => [String(transaction.id), transaction]));
@@ -141,7 +141,7 @@ export default function DashboardLayout({ children }) {
         JSON.stringify({ version: 1, balanceCents, transactions, cardLocked }),
       );
     } catch {
-      setSessionError("The browser could not save this preview. Check session storage before continuing.");
+      setSessionError("The browser could not save this account state. Check session storage before continuing.");
     }
   }, [stateLoaded, user, balanceCents, transactions, cardLocked]);
 
@@ -179,7 +179,7 @@ export default function DashboardLayout({ children }) {
       const currentKey = `orbit-demo-state:${user.trim().toLowerCase()}`;
       const nextKey = `orbit-demo-state:${displayName.toLowerCase()}`;
       if (nextKey !== currentKey && window.sessionStorage.getItem(nextKey)) {
-        return "That name already has a saved preview in this browser. Choose another name.";
+        return "That name already has a saved profile in this browser. Choose another name.";
       }
       const savedState = window.sessionStorage.getItem(currentKey);
       if (savedState && nextKey !== currentKey) window.sessionStorage.setItem(nextKey, savedState);
@@ -203,10 +203,10 @@ export default function DashboardLayout({ children }) {
     const now = new Date();
     const date = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
     const paymentDetail = category === "Bills"
-      ? "Bill payment preview · local only"
+      ? "Bill payment"
       : category === "Travel"
-        ? "Travel booking preview · local only"
-        : "Transfer preview · local only";
+        ? "Travel booking"
+        : "Transfer";
     const detail = memo.trim() ? `${paymentDetail} · Note: ${memo.trim()}` : paymentDetail;
     const transaction = {
       id: Date.now(),
@@ -220,7 +220,7 @@ export default function DashboardLayout({ children }) {
 
     setTransactions((current) => [transaction, ...current]);
     setBalanceCents((current) => current - amountCents);
-    setNotice("This preview was updated in this browser only. Nothing was sent or charged.");
+    setNotice("The account activity was updated in this browser.");
   }
 
   if (sessionError) {

@@ -2,6 +2,7 @@
 
 import { AnimatedCardStack, AppIcon } from "../dashboard-components";
 import { useDashboard } from "../dashboard-context";
+import { maskAccountSuffix } from "../dashboard-data";
 
 export default function CardsPage() {
   const { cardLocked, setCardLocked, user } = useDashboard();
@@ -28,14 +29,14 @@ export default function CardsPage() {
 
         <section className="banking-panel card-controls-panel">
           <p className="banking-eyebrow">CARD CONTROLS</p>
-          <h2>Manage card preview</h2>
+          <h2>Manage card display</h2>
           <p>Try the lock interaction. This changes only the card illustration in this browser.</p>
           <div className="card-control-row">
             <span className="card-control-icon"><AppIcon name={cardLocked ? "lock" : "unlock"} size={18} /></span>
-            <span><b>Card lock</b><small>{cardLocked ? "Preview is locked" : "Preview is unlocked"}</small></span>
+            <span><b>Card lock</b><small>{cardLocked ? "Display is locked" : "Display is unlocked"}</small></span>
             <button aria-pressed={cardLocked} className={cardLocked ? "card-toggle active" : "card-toggle"} onClick={() => setCardLocked((locked) => !locked)} type="button">
               <span />
-              <span className="visually-hidden">{cardLocked ? "Unlock card preview" : "Lock card preview"}</span>
+              <span className="visually-hidden">{cardLocked ? "Unlock card display" : "Lock card display"}</span>
             </button>
           </div>
           <div className="card-preview-disclosure"><AppIcon name="help" size={16} /><p>No card number, expiry date, security code, network, or payment controls are connected to the illustration.</p></div>
@@ -49,8 +50,8 @@ export default function CardsPage() {
         <dl>
           <div><dt>Card type</dt><dd>Debit concept</dd></div>
           <div><dt>Cardholder</dt><dd>{user}</dd></div>
-          <div><dt>Account</dt><dd>Everyday checking ···· 2048</dd></div>
-          <div><dt>Card status</dt><dd>{cardLocked ? "Preview locked" : "Illustration only"}</dd></div>
+          <div><dt>Account</dt><dd>Everyday checking · {maskAccountSuffix("2048")}</dd></div>
+          <div><dt>Card status</dt><dd>{cardLocked ? "Display locked" : "Illustration only"}</dd></div>
         </dl>
       </section>
     </div>

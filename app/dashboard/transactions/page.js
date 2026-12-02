@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { AppIcon, TransactionRow } from "../dashboard-components";
 import { useDashboard } from "../dashboard-context";
+import { maskAccountSuffix } from "../dashboard-data";
 
 const transactionTypes = ["All types", "Card", "Bills", "Travel", "Transfer", "Income"];
 
@@ -65,8 +66,8 @@ export default function TransactionsPage() {
 
       <section className="banking-panel activity-panel">
         <div className="activity-panel-heading">
-          <div><h2>Everyday checking</h2><p>•••• 2048 <span>·</span> Illustrative activity</p></div>
-          <span className="account-status-pill"><i />PREVIEW</span>
+          <div><h2>Everyday checking</h2><p>{maskAccountSuffix("2048")} <span>·</span> Illustrative activity</p></div>
+          <span className="account-status-pill"><i />ACCOUNT ACTIVITY</span>
         </div>
 
         <div className="activity-filters">

@@ -273,7 +273,7 @@ export default function Home() {
             </details>
             <details data-reveal="right" data-reveal-delay="1">
               <summary>Can I open an account here?</summary>
-              <p>No. This demo does not collect personal information, open accounts, or provide banking services.</p>
+              <p>No. This interface does not collect personal information, open accounts, or provide banking services.</p>
             </details>
             <details data-reveal="right" data-reveal-delay="2">
               <summary>Is my money insured or protected?</summary>
@@ -289,15 +289,15 @@ export default function Home() {
             </details>
             <details data-reveal="right" data-reveal-delay="5">
               <summary>How can I contact customer support?</summary>
-              <p>Orbit is a concept demo and has no customer-support team. The help and enquiries menu links to these FAQs only.</p>
+              <p>Orbit is a concept interface and has no customer-support team. The help and enquiries menu links to these FAQs only.</p>
             </details>
             <details data-reveal="right" data-reveal-delay="6">
               <summary>How does Orbit protect my information?</summary>
-              <p>This demo does not collect or store personal or banking information. Please do not enter sensitive information on this page.</p>
+              <p>This interface does not collect or store personal or banking information. Please do not enter sensitive information on this page.</p>
             </details>
             <details data-reveal="right" data-reveal-delay="7">
               <summary>Are the balances and transactions real?</summary>
-              <p>No. Names, balances, transactions, and savings goals shown in the illustrations are fictional sample data.</p>
+              <p>No. Names, balances, transactions, and savings goals shown in the illustrations are fictional information.</p>
             </details>
           </div>
         </section>
@@ -366,7 +366,7 @@ export default function Home() {
             <a href="#faq">Terms</a>
             <a href="#faq">Accessibility</a>
           </div>
-          <span>Design demo only</span>
+          <span>Interface concept</span>
           <span className="footer-sun" aria-hidden="true">☼</span>
         </div>
       </footer>

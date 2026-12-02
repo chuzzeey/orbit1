@@ -5,10 +5,10 @@ import { CreditCardReader, Eye, EyeOff, TrendingUp } from "lucide-react";
 import { useState } from "react";
 import { AppIcon } from "../dashboard-components";
 import { useDashboard } from "../dashboard-context";
-import { accounts, formatMinorUnits, savingsBalanceCents } from "../dashboard-data";
+import { accountHolderName, accounts, formatMinorUnits, maskAccountSuffix, savingsBalanceCents } from "../dashboard-data";
 
 export default function AccountsPage() {
-  const { balanceCents, user } = useDashboard();
+  const { balanceCents } = useDashboard();
   const [visibleBalances, setVisibleBalances] = useState({ checking: true, savings: true });
   const accountBalances = { checking: balanceCents, savings: savingsBalanceCents };
 
@@ -54,7 +54,7 @@ export default function AccountsPage() {
                 </strong>
                 <span className="account-route-label">{account.currency} · Available to spend</span>
                 <div className="account-route-divider" />
-                <div className="account-route-meta"><span>Account ending in</span><b>•••• {account.suffix}</b></div>
+                <div className="account-route-meta"><span>Account number</span><b>{maskAccountSuffix(account.suffix)}</b></div>
                 <div className="account-route-meta"><span>Account type</span><b>{account.type}</b></div>
                 <span className="account-route-open">View account details <AppIcon name="chevron" size={15} /></span>
               </Link>
@@ -69,7 +69,7 @@ export default function AccountsPage() {
           <span className="account-details-mark"><AppIcon name="help" size={17} /></span>
         </div>
         <dl>
-          <div><dt>Account holder</dt><dd>{user}</dd></div>
+          <div><dt>Account holder</dt><dd>{accountHolderName}</dd></div>
           <div><dt>Currency</dt><dd>U.S. dollars (USD)</dd></div>
           <div><dt>Identifiers</dt><dd>Masked for privacy</dd></div>
           <div><dt>View</dt><dd>Account overview</dd></div>

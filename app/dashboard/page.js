@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowDownLeft, ArrowLeftRight, CreditCard, CreditCardReader, Plus, Repeat2, Send } from "lucide-react";
 import { AnimatedCardStack, AppIcon, MoneyAmount, TransactionRow } from "./dashboard-components";
 import { useDashboard } from "./dashboard-context";
-import { getMonthlySummary, savingsBalanceCents } from "./dashboard-data";
+import { getMonthlySummary, maskAccountSuffix, savingsBalanceCents } from "./dashboard-data";
 
 const spendingCategoryStyles = {
   Bills: { label: "Bills", tone: "bills" },
@@ -69,13 +69,13 @@ export default function DashboardPage() {
           </div>
           <Link className="overview-account-row" href="/dashboard/accounts/checking">
             <span className="overview-row-icon checking-row-icon"><AppIcon name="accounts" size={18} /></span>
-            <span className="overview-row-name"><b>Everyday checking</b><small>Checking ···· 2048</small></span>
+            <span className="overview-row-name"><b>Everyday checking</b><small>Checking · {maskAccountSuffix("2048")}</small></span>
             <strong><MoneyAmount amountCents={balanceCents} /></strong>
             <AppIcon name="chevron" size={15} />
           </Link>
           <Link className="overview-account-row" href="/dashboard/accounts/savings">
             <span className="overview-row-icon savings-row-icon"><CreditCardReader aria-hidden="true" size={18} strokeWidth={1.7} /></span>
-            <span className="overview-row-name"><b>Orbit savings</b><small>Savings ···· 7302</small></span>
+            <span className="overview-row-name"><b>Orbit savings</b><small>Savings · {maskAccountSuffix("7302")}</small></span>
             <strong><MoneyAmount amountCents={savingsBalanceCents} /></strong>
             <AppIcon name="chevron" size={15} />
           </Link>
