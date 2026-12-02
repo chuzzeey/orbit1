@@ -2290,10 +2290,6 @@ h1, h2, h3 { font-family: var(--font-display); }
 .overview-assets-visibility:hover { transform: scale(1.05); color: #3d5d46; }
 .overview-assets-visibility:focus-visible { outline: 3px solid rgba(105,139,92,.35); outline-offset: 3px; }
 .overview-assets-caption { position: relative; z-index: 1; margin-top: 7px; color: #879486; font-size: 8px; }
-.overview-assets-bar { position: relative; z-index: 1; height: 4px; display: flex; gap: 3px; overflow: hidden; margin-top: auto; border-radius: 99px; background: rgba(115,142,108,.14); }
-.overview-assets-bar span { display: block; height: 100%; border-radius: inherit; transform: scaleX(0); transform-origin: left; animation: overview-bar-fill .8s cubic-bezier(.2,.75,.25,1) .48s both; transition: width .28s ease; }
-.overview-assets-bar span:first-child { background: #a8bd91; }
-.overview-assets-bar span:last-child { background: #739678; }
 .overview-assets-key { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
 .overview-assets-key > span { min-width: 0; display: grid; grid-template-columns: 7px minmax(0,1fr); align-items: center; gap: 5px 7px; color: #748477; font-size: 8px; }
 .overview-assets-key > span > i { width: 7px; height: 7px; grid-row: span 2; border-radius: 50%; background: #a8bd91; }
@@ -3485,7 +3481,6 @@ h1, h2, h3 { font-family: var(--font-display); }
   .overview-columns > *,
   .overview-side-column > *,
   .overview-transactions .banking-transaction-list > *,
-  .overview-assets-bar span,
   .overview-spending-bars span,
   .accounts-page > .banking-page-heading,
   .account-route-grid > .account-route-card,

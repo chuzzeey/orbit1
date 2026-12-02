@@ -17,8 +17,6 @@ export default function DashboardPage() {
   const recentTransactions = transactions.slice(0, 5);
   const monthlySummary = getMonthlySummary(transactions);
   const totalAssetsCents = balanceCents + savingsBalanceCents;
-  const checkingSharePercent = totalAssetsCents ? Math.round((balanceCents / totalAssetsCents) * 100) : 50;
-  const savingsSharePercent = 100 - checkingSharePercent;
   const spendingCategories = Object.entries(monthlySummary.spendingByCategoryCents).map(([category, amountCents]) => ({
     ...spendingCategoryStyles[category],
     label: spendingCategoryStyles[category].label,
@@ -47,14 +45,6 @@ export default function DashboardPage() {
             </button>
           </div>
           <span className="overview-assets-caption">A little more room for what’s next.</span>
-          <div
-            aria-label={balancesVisible ? `Balance mix: checking ${checkingSharePercent} percent, savings ${savingsSharePercent} percent` : "Balance mix hidden"}
-            className={`overview-assets-bar${balancesVisible ? "" : " is-hidden"}`}
-            role="img"
-          >
-            <span style={{ width: `${balancesVisible ? checkingSharePercent : 50}%` }} />
-            <span style={{ width: `${balancesVisible ? savingsSharePercent : 50}%` }} />
-          </div>
           <div className="overview-assets-key">
             <span><i className="checking-key" />Checking <b><MoneyAmount amountCents={balanceCents} /></b></span>
             <span><i className="savings-key" />Savings <b><MoneyAmount amountCents={savingsBalanceCents} /></b></span>
