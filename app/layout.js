@@ -1,4 +1,5 @@
 import "./globals.css";
+import Script from "next/script";
 
 export const metadata = {
   title: "Orbit — money, made more manageable",
@@ -7,7 +8,8 @@ export const metadata = {
 };
 
 export const viewport = {
-  themeColor: "#f6f7f0",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({ children }) {
@@ -15,6 +17,17 @@ export default function RootLayout({ children }) {
     <html lang="en">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <meta name="theme-color" content="#f6f7f0" suppressHydrationWarning />
+        <Script
+          id="orbit-browser-theme"
+          strategy="beforeInteractive"
+        >{`(() => {
+          const theme = window.localStorage.getItem("orbit-theme") === "dark" ? "dark" : "light";
+          const themeColor = theme === "dark" ? "#080d09" : "#f6f7f0";
+          document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+            meta.content = themeColor;
+          });
+        })();`}</Script>
         <link
           rel="preconnect"
           href="https://fonts.gstatic.com"

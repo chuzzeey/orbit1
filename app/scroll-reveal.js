@@ -14,21 +14,35 @@ export default function ScrollReveal() {
     }
 
     document.documentElement.classList.add("has-scroll-reveal");
+    function reveal(element) {
+      element.classList.add("is-revealed");
+      observer.unobserve(element);
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            entry.target.classList.add("is-revealed");
-            observer.unobserve(entry.target);
+            reveal(entry.target);
           }
         });
       },
-      { rootMargin: "0px 0px -6% 0px", threshold: 0.12 },
+      { rootMargin: "0px 0px 12% 0px", threshold: 0.08 },
     );
 
     elements.forEach((element) => observer.observe(element));
+    function revealSkippedElements() {
+      elements.forEach((element) => {
+        if (!element.classList.contains("is-revealed") && element.getBoundingClientRect().bottom < 0) {
+          reveal(element);
+        }
+      });
+    }
+    window.addEventListener("scroll", revealSkippedElements, { passive: true });
+    revealSkippedElements();
 
     return () => {
+      window.removeEventListener("scroll", revealSkippedElements);
       observer.disconnect();
       document.documentElement.classList.remove("has-scroll-reveal");
       elements.forEach((element) => element.classList.remove("is-revealed"));

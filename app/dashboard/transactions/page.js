@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AppIcon, TransactionRow } from "../dashboard-components";
 import { useDashboard } from "../dashboard-context";
 import { maskAccountSuffix } from "../dashboard-data";
+import ScrollReveal from "../../scroll-reveal";
 
 const transactionTypes = ["All types", "Card", "Bills", "Travel", "Transfer", "Income"];
 
@@ -64,13 +65,13 @@ export default function TransactionsPage() {
         <span className="activity-count">{filteredTransactions.length} {filteredTransactions.length === 1 ? "transaction" : "transactions"}</span>
       </header>
 
-      <section className="banking-panel activity-panel">
-        <div className="activity-panel-heading">
+      <section className="banking-panel activity-panel" data-reveal="up">
+        <div className="activity-panel-heading" data-reveal="left">
           <div><h2>Everyday checking</h2><p>{maskAccountSuffix("2048")} <span>·</span> Illustrative activity</p></div>
           <span className="account-status-pill"><i />ACCOUNT ACTIVITY</span>
         </div>
 
-        <div className="activity-filters">
+        <div className="activity-filters" data-reveal="up" data-reveal-delay="1">
           <label className="activity-search">
             <span className="visually-hidden">Search transactions</span>
             <AppIcon name="search" size={17} />
@@ -115,7 +116,7 @@ export default function TransactionsPage() {
           <button className="activity-clear-button" onClick={clearFilters} type="button">Clear filters</button>
         </div>
 
-        <div className="activity-table-head" aria-hidden="true">
+        <div className="activity-table-head" aria-hidden="true" data-reveal="right" data-reveal-delay="2">
           <span>DESCRIPTION</span><span>DATE</span><span>AMOUNT</span>
         </div>
         {filteredTransactions.length ? (
@@ -162,6 +163,7 @@ export default function TransactionsPage() {
         )}
         <p className="banking-footnote">Illustrative activity only. This is not a statement or record of real transactions.</p>
       </section>
+      <ScrollReveal />
     </div>
   );
 }

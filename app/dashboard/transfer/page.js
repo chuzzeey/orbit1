@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AppIcon, MoneyAmount } from "../dashboard-components";
 import { useDashboard } from "../dashboard-context";
 import { formatMinorUnits, maskAccountSuffix, parseAmountToMinorUnits } from "../dashboard-data";
+import ScrollReveal from "../../scroll-reveal";
 
 const paymentTypes = [
   { value: "Transfer", label: "Send money", icon: "send" },
@@ -100,7 +101,7 @@ export default function TransferPage() {
       </header>
 
       <div className="transfer-layout">
-        <section className="banking-panel transfer-form-panel">
+        <section className="banking-panel transfer-form-panel" data-reveal="left">
           {!reviewing ? (
             <form onSubmit={reviewPayment}>
               <div className="transfer-form-heading">
@@ -171,24 +172,25 @@ export default function TransferPage() {
         </section>
 
         <aside className="transfer-side-column">
-          <section className="transfer-balance-card">
+          <section className="transfer-balance-card" data-reveal="scale">
             <div className="transfer-balance-brand"><span className="brand-mini-mark" /><b>orbit<small>EVERYDAY CHECKING</small></b></div>
             <span className="transfer-balance-label">AVAILABLE BALANCE</span>
             <strong><MoneyAmount amountCents={balanceCents} /></strong>
             <small>Everyday checking · {maskAccountSuffix("2048")}</small>
             <span className="transfer-balance-icon"><AppIcon name="transfer" size={20} /></span>
           </section>
-          <section className="banking-panel transfer-how-panel">
+          <section className="banking-panel transfer-how-panel" data-reveal="right" data-reveal-delay="1">
             <h2>Payment overview</h2>
             <ol>
-              <li><span>1</span><p>Enter a payee and amount.</p></li>
-              <li><span>2</span><p>Review the information before continuing.</p></li>
-              <li><span>3</span><p>Review the result in account activity.</p></li>
+              <li data-reveal="up" data-reveal-delay="1"><span>1</span><p>Enter a payee and amount.</p></li>
+              <li data-reveal="up" data-reveal-delay="2"><span>2</span><p>Review the information before continuing.</p></li>
+              <li data-reveal="up" data-reveal-delay="3"><span>3</span><p>Review the result in account activity.</p></li>
             </ol>
-            <div className="transfer-security-note"><AppIcon name="help" size={16} /><p>This action updates account activity within the interface.</p></div>
+            <div className="transfer-security-note" data-reveal="up" data-reveal-delay="4"><AppIcon name="help" size={16} /><p>This action updates account activity within the interface.</p></div>
           </section>
         </aside>
       </div>
+      <ScrollReveal />
     </div>
   );
 }

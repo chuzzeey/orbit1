@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { AnimatedCardStack, AppIcon, MoneyAmount, TransactionRow } from "./dashboard-components";
 import { useDashboard } from "./dashboard-context";
 import { getMonthlySummary, maskAccountSuffix, savingsBalanceCents } from "./dashboard-data";
+import ScrollReveal from "../scroll-reveal";
 
 const spendingCategoryStyles = {
   Bills: { label: "Bills", tone: "bills" },
@@ -98,7 +99,7 @@ export default function DashboardPage() {
         </section>
       </div>
 
-      <section className="banking-panel overview-actions">
+      <section className="banking-panel overview-actions" data-reveal="up">
         <div className="banking-panel-heading">
           <div><p className="banking-eyebrow">ORBIT SHORTCUTS</p><h2>Everyday moves</h2></div>
         </div>
@@ -119,7 +120,7 @@ export default function DashboardPage() {
       </section>
 
       <div className="overview-columns">
-        <section className="banking-panel overview-transactions">
+        <section className="banking-panel overview-transactions" data-reveal="left">
           <div className="banking-panel-heading">
             <div><p className="banking-eyebrow">ACCOUNT ACTIVITY</p><h2>Recent transactions</h2></div>
             <Link href="/dashboard/transactions">See all <AppIcon name="chevron" size={14} /></Link>
@@ -131,7 +132,7 @@ export default function DashboardPage() {
         </section>
 
         <aside className="overview-side-column">
-          <section className="banking-panel overview-spending">
+          <section className="banking-panel overview-spending" data-reveal="right">
             <div className="banking-panel-heading">
               <div><p className="banking-eyebrow">AUGUST 2026</p><h2>Spending snapshot</h2></div>
               <Link href="/dashboard/transactions" aria-label="View spending transactions"><AppIcon name="chevron" size={15} /></Link>
@@ -141,8 +142,8 @@ export default function DashboardPage() {
               {spendingCategories.map((category) => <span className={`${category.tone}-bar`} key={category.label} style={{ flex: category.amountCents }} />)}
             </div>
             <div className="overview-spending-categories">
-              {spendingCategories.map((category) => (
-                <div key={category.label}>
+              {spendingCategories.map((category, index) => (
+                <div data-reveal="right" data-reveal-delay={String(index + 1)} key={category.label}>
                   <span><i className={`category-dot ${category.tone}`} />{category.label}</span>
                   <b><MoneyAmount amountCents={category.amountCents} /></b>
                 </div>
@@ -150,7 +151,7 @@ export default function DashboardPage() {
             </div>
           </section>
 
-          <section className="overview-card-gallery" aria-label="Explore Orbit card styles">
+          <section className="overview-card-gallery" aria-label="Explore Orbit card styles" data-reveal="scale">
             <div className="overview-card-gallery-heading">
               <div><p className="banking-eyebrow">CARD EXPLORER</p><b>Discover your card style</b></div>
               <span>4 STYLES</span>
@@ -167,6 +168,7 @@ export default function DashboardPage() {
           </section>
         </aside>
       </div>
+      <ScrollReveal />
     </div>
   );
 }

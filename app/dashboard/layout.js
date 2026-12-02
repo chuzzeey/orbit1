@@ -48,6 +48,14 @@ function isStoredTransaction(transaction) {
     && Number.isFinite(transaction.amount);
 }
 
+function isStoredProfileImage(value) {
+  return value === undefined
+    || value === ""
+    || (typeof value === "string"
+      && value.length <= 1_000_000
+      && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value));
+}
+
 function isStoredPreviewState(value) {
   return value
     && value.version === 1
@@ -55,7 +63,8 @@ function isStoredPreviewState(value) {
     && value.balanceCents >= 0
     && Array.isArray(value.transactions)
     && value.transactions.every(isStoredTransaction)
-    && typeof value.cardLocked === "boolean";
+    && typeof value.cardLocked === "boolean"
+    && isStoredProfileImage(value.profileImage);
 }
 
 export default function DashboardLayout({ children }) {
@@ -68,6 +77,7 @@ export default function DashboardLayout({ children }) {
   const [balanceCents, setBalanceCents] = useState(checkingBalanceCents);
   const [transactions, setTransactions] = useState(initialTransactions);
   const [cardLocked, setCardLocked] = useState(false);
+  const [profileImage, setProfileImage] = useState("");
   const [balancesVisible, setBalancesVisible] = useState(true);
   const [notice, setNotice] = useState("");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -79,6 +89,14 @@ export default function DashboardLayout({ children }) {
     const savedTheme = window.localStorage.getItem("orbit-theme");
     if (savedTheme === "dark") setTheme("dark");
   }, []);
+
+  useEffect(() => {
+    const themeColor = theme === "dark" ? "#080d09" : "#f6f7f0";
+    document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+      meta.setAttribute("content", themeColor);
+    });
+    document.documentElement.style.colorScheme = theme;
+  }, [theme]);
 
   function toggleTheme() {
     const nextTheme = theme === "dark" ? "light" : "dark";
@@ -138,6 +156,7 @@ export default function DashboardLayout({ children }) {
         return seededTransaction ? { ...transaction, ...seededTransaction } : transaction;
       }));
       setCardLocked(parsedState.cardLocked);
+      setProfileImage(parsedState.profileImage || "");
     }
 
     setUser(demoUser);
@@ -150,12 +169,12 @@ export default function DashboardLayout({ children }) {
     try {
       window.sessionStorage.setItem(
         `orbit-demo-state:${user.trim().toLowerCase()}`,
-        JSON.stringify({ version: 1, balanceCents, transactions, cardLocked }),
+        JSON.stringify({ version: 1, balanceCents, transactions, cardLocked, profileImage }),
       );
     } catch {
       setSessionError("The browser could not save this account state. Check session storage before continuing.");
     }
-  }, [stateLoaded, user, balanceCents, transactions, cardLocked]);
+  }, [stateLoaded, user, balanceCents, transactions, cardLocked, profileImage]);
 
   useEffect(() => {
     if (!notificationsOpen) return undefined;
@@ -247,6 +266,7 @@ export default function DashboardLayout({ children }) {
     "/dashboard/accounts": "Accounts",
     "/dashboard/cards": "Your card",
     "/dashboard/convert": "Convert currency",
+    "/dashboard/help": "Help & support",
     "/dashboard/profile": "Profile & preferences",
     "/dashboard/receive": "Receive money",
     "/dashboard/transactions": "Transactions",
@@ -278,6 +298,8 @@ export default function DashboardLayout({ children }) {
     setTransactions,
     cardLocked,
     setCardLocked,
+    profileImage,
+    setProfileImage,
     balancesVisible,
     setBalancesVisible,
     notice,
@@ -309,11 +331,13 @@ export default function DashboardLayout({ children }) {
             </nav>
             <div className="banking-sidebar-bottom">
               <Link className={`banking-profile-link${isActive("/dashboard/profile") ? " active" : ""}`} href="/dashboard/profile">
-                <span className="banking-avatar" aria-hidden="true">{user.slice(0, 1).toUpperCase()}</span>
+                <span className="banking-avatar" aria-hidden="true">
+                  {profileImage ? <img alt="" src={profileImage} /> : user.slice(0, 1).toUpperCase()}
+                </span>
                 <span><b>{user}</b><small>Profile & preferences</small></span>
                 <AppIcon name="chevron" size={15} />
               </Link>
-              <Link className="banking-support-link" href="/#faq"><AppIcon name="help" size={16} />Help & support</Link>
+              <Link className={`banking-support-link${isActive("/dashboard/help") ? " active" : ""}`} href="/dashboard/help"><AppIcon name="help" size={16} />Help & support</Link>
               <p className="banking-sidebar-disclosure">Fictional concept · no live banking connection</p>
             </div>
           </aside>
@@ -324,7 +348,9 @@ export default function DashboardLayout({ children }) {
               {isOverview ? (
                 <>
                   <Link className="banking-welcome-context" href="/dashboard/profile" aria-label={`Profile and preferences for ${user}`}>
-                    <span className="banking-avatar banking-welcome-avatar" aria-hidden="true">{user.slice(0, 1).toUpperCase()}</span>
+                    <span className="banking-avatar banking-welcome-avatar" aria-hidden="true">
+                      {profileImage ? <img alt="" src={profileImage} /> : user.slice(0, 1).toUpperCase()}
+                    </span>
                     <span className="banking-welcome-text">Welcome back, <b>{user}</b></span>
                   </Link>
                   <button

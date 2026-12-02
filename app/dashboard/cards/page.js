@@ -3,6 +3,7 @@
 import { AnimatedCardStack, AppIcon } from "../dashboard-components";
 import { useDashboard } from "../dashboard-context";
 import { maskAccountSuffix } from "../dashboard-data";
+import ScrollReveal from "../../scroll-reveal";
 
 export default function CardsPage() {
   const { cardLocked, setCardLocked, user } = useDashboard();
@@ -18,7 +19,7 @@ export default function CardsPage() {
       </header>
 
       <div className="cards-page-grid">
-        <section className="overview-card-gallery cards-page-preview" aria-label="Animated Orbit card styles">
+        <section className="overview-card-gallery cards-page-preview" aria-label="Animated Orbit card styles" data-reveal="scale">
           <div className="overview-card-gallery-heading">
             <div><p className="banking-eyebrow">CARD EXPLORER</p><b>Discover your card style</b></div>
             <span>4 STYLES</span>
@@ -27,7 +28,7 @@ export default function CardsPage() {
           <p className="cards-page-caption">Fictional card designs · no card has been issued</p>
         </section>
 
-        <section className="banking-panel card-controls-panel">
+        <section className="banking-panel card-controls-panel" data-reveal="right">
           <p className="banking-eyebrow">CARD CONTROLS</p>
           <h2>Manage card display</h2>
           <p>Try the lock interaction. This changes only the card illustration in this browser.</p>
@@ -43,17 +44,18 @@ export default function CardsPage() {
         </section>
       </div>
 
-      <section className="banking-panel card-details-panel">
+      <section className="banking-panel card-details-panel" data-reveal="up">
         <div className="banking-panel-heading">
           <div><p className="banking-eyebrow">CARD DETAILS</p><h2>Linked account</h2></div>
         </div>
         <dl>
-          <div><dt>Card type</dt><dd>Debit concept</dd></div>
-          <div><dt>Cardholder</dt><dd>{user}</dd></div>
-          <div><dt>Account</dt><dd>Everyday checking · {maskAccountSuffix("2048")}</dd></div>
-          <div><dt>Card status</dt><dd>{cardLocked ? "Display locked" : "Illustration only"}</dd></div>
+          <div data-reveal="left" data-reveal-delay="1"><dt>Card type</dt><dd>Debit concept</dd></div>
+          <div data-reveal="left" data-reveal-delay="2"><dt>Cardholder</dt><dd>{user}</dd></div>
+          <div data-reveal="left" data-reveal-delay="3"><dt>Account</dt><dd>Everyday checking · {maskAccountSuffix("2048")}</dd></div>
+          <div data-reveal="left" data-reveal-delay="4"><dt>Card status</dt><dd>{cardLocked ? "Display locked" : "Illustration only"}</dd></div>
         </dl>
       </section>
+      <ScrollReveal />
     </div>
   );
 }

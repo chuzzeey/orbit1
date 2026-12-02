@@ -2,15 +2,39 @@
 
 import Link from "next/link";
 import { CreditCardReader, Eye, EyeOff, TrendingUp } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AppIcon } from "../dashboard-components";
 import { useDashboard } from "../dashboard-context";
 import { accountHolderName, accounts, formatMinorUnits, maskAccountSuffix, savingsBalanceCents } from "../dashboard-data";
+import ScrollReveal from "../../scroll-reveal";
 
 export default function AccountsPage() {
   const { balanceCents } = useDashboard();
   const [visibleBalances, setVisibleBalances] = useState({ checking: true, savings: true });
+  const [balanceProgress, setBalanceProgress] = useState(0);
   const accountBalances = { checking: balanceCents, savings: savingsBalanceCents };
+
+  useEffect(() => {
+    setBalanceProgress(0);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setBalanceProgress(1);
+      return undefined;
+    }
+
+    const duration = 1200;
+    let frameId;
+    let startedAt;
+
+    function animate(timestamp) {
+      if (startedAt === undefined) startedAt = timestamp;
+      const progress = Math.min((timestamp - startedAt) / duration, 1);
+      setBalanceProgress(1 - (1 - progress) ** 3);
+      if (progress < 1) frameId = window.requestAnimationFrame(animate);
+    }
+
+    frameId = window.requestAnimationFrame(animate);
+    return () => window.cancelAnimationFrame(frameId);
+  }, [balanceCents]);
 
   return (
     <div className="banking-page accounts-page">
@@ -30,7 +54,12 @@ export default function AccountsPage() {
           const BalanceVisibilityIcon = balanceVisible ? Eye : EyeOff;
 
           return (
-            <article className={`account-route-card ${account.id === "checking" ? "account-route-checking" : "account-route-savings"}`} key={account.id}>
+            <article
+              className={`account-route-card ${account.id === "checking" ? "account-route-checking" : "account-route-savings"}`}
+              data-reveal={account.id === "checking" ? "left" : "right"}
+              data-reveal-delay={account.id === "savings" ? "1" : undefined}
+              key={account.id}
+            >
               <div className="account-route-card-header">
                 <span className="account-route-icon">{account.id === "checking" ? <AppIcon name="card" size={20} /> : <CreditCardReader aria-hidden="true" size={20} strokeWidth={1.7} />}</span>
                 <span className="account-route-brand"><span aria-hidden="true" className="brand-mini-mark" />orbit</span>
@@ -50,7 +79,7 @@ export default function AccountsPage() {
                 <p className="account-route-name">{account.name}</p>
                 <span className="account-route-balance-label">AVAILABLE BALANCE</span>
                 <strong aria-label={balanceVisible ? formatMinorUnits(balanceCentsForAccount) : `${account.type} balance hidden`}>
-                  {balanceVisible ? formatMinorUnits(balanceCentsForAccount) : "••••••"}
+                  {balanceVisible ? formatMinorUnits(Math.round(balanceCentsForAccount * balanceProgress)) : "••••••"}
                 </strong>
                 <span className="account-route-label">{account.currency} · Available to spend</span>
                 <div className="account-route-divider" />
@@ -63,19 +92,20 @@ export default function AccountsPage() {
         })}
       </section>
 
-      <section className="banking-panel account-details-panel accounts-overview-details">
+      <section className="banking-panel account-details-panel accounts-overview-details" data-reveal="up">
         <div className="banking-panel-heading">
           <div><p className="banking-eyebrow">ACCOUNT DETAILS</p><h2>At a glance</h2></div>
           <span className="account-details-mark"><AppIcon name="help" size={17} /></span>
         </div>
         <dl>
-          <div><dt>Account holder</dt><dd>{accountHolderName}</dd></div>
-          <div><dt>Currency</dt><dd>U.S. dollars (USD)</dd></div>
-          <div><dt>Identifiers</dt><dd>Masked for privacy</dd></div>
-          <div><dt>View</dt><dd>Account overview</dd></div>
+          <div data-reveal="right" data-reveal-delay="1"><dt>Account holder</dt><dd>{accountHolderName}</dd></div>
+          <div data-reveal="right" data-reveal-delay="2"><dt>Currency</dt><dd>U.S. dollars (USD)</dd></div>
+          <div data-reveal="right" data-reveal-delay="3"><dt>Identifiers</dt><dd>Masked for privacy</dd></div>
+          <div data-reveal="right" data-reveal-delay="4"><dt>View</dt><dd>Account overview</dd></div>
         </dl>
         <p>Only account endings are shown here. Full account identifiers are not available.</p>
       </section>
+      <ScrollReveal />
     </div>
   );
 }
