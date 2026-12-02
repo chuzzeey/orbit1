@@ -165,6 +165,9 @@ export default function AccountDetailPage() {
     setVerificationStatus("verifying");
     verificationTimer.current = window.setTimeout(() => {
       setVerificationStatus("error");
+      verificationTimer.current = window.setTimeout(() => {
+        closeAccountNumberModal();
+      }, 3000);
     }, 1500);
   }
 
