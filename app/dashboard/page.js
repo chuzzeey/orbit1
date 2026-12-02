@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ArrowDownLeft, ArrowLeftRight, CreditCard, CreditCardReader, Plus, Repeat2, Send } from "lucide-react";
+import { useEffect, useState } from "react";
 import { AnimatedCardStack, AppIcon, MoneyAmount, TransactionRow } from "./dashboard-components";
 import { useDashboard } from "./dashboard-context";
 import { getMonthlySummary, maskAccountSuffix, savingsBalanceCents } from "./dashboard-data";
@@ -17,11 +18,36 @@ export default function DashboardPage() {
   const recentTransactions = transactions.slice(0, 5);
   const monthlySummary = getMonthlySummary(transactions);
   const totalAssetsCents = balanceCents + savingsBalanceCents;
+  const [animatedTotalCents, setAnimatedTotalCents] = useState(0);
   const spendingCategories = Object.entries(monthlySummary.spendingByCategoryCents).map(([category, amountCents]) => ({
     ...spendingCategoryStyles[category],
     label: spendingCategoryStyles[category].label,
     amountCents,
   }));
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setAnimatedTotalCents(totalAssetsCents);
+      return undefined;
+    }
+
+    const duration = 1400;
+    let frameId;
+    let startedAt;
+    setAnimatedTotalCents(0);
+
+    function animate(timestamp) {
+      if (startedAt === undefined) startedAt = timestamp;
+      const progress = Math.min((timestamp - startedAt) / duration, 1);
+      const easedProgress = 1 - (1 - progress) ** 3;
+      setAnimatedTotalCents(Math.round(totalAssetsCents * easedProgress));
+      if (progress < 1) frameId = window.requestAnimationFrame(animate);
+    }
+
+    frameId = window.requestAnimationFrame(animate);
+    return () => window.cancelAnimationFrame(frameId);
+  }, [totalAssetsCents]);
+
   return (
     <div className="banking-page overview-page">
       <div className="overview-summary-grid">
@@ -32,7 +58,7 @@ export default function DashboardPage() {
           </div>
           <p className="overview-assets-label">Total across your accounts</p>
           <div className="overview-assets-amount-row">
-            <strong className="overview-assets-total"><MoneyAmount amountCents={totalAssetsCents} /></strong>
+            <strong className="overview-assets-total"><MoneyAmount amountCents={animatedTotalCents} /></strong>
             <button
               aria-label={balancesVisible ? "Hide balances" : "Show balances"}
               aria-pressed={!balancesVisible}
