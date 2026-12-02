@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowLeft, Bell, X } from "lucide-react";
+import { ArrowLeft, Bell, Moon, Sun, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AppIcon, TransactionRow } from "./dashboard-components";
 import { DashboardContext } from "./dashboard-context";
@@ -71,8 +71,20 @@ export default function DashboardLayout({ children }) {
   const [balancesVisible, setBalancesVisible] = useState(true);
   const [notice, setNotice] = useState("");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [theme, setTheme] = useState("light");
   const notificationMenuRef = useRef(null);
   const notificationButtonRef = useRef(null);
+
+  useEffect(() => {
+    const savedTheme = window.localStorage.getItem("orbit-theme");
+    if (savedTheme === "dark") setTheme("dark");
+  }, []);
+
+  function toggleTheme() {
+    const nextTheme = theme === "dark" ? "light" : "dark";
+    setTheme(nextTheme);
+    window.localStorage.setItem("orbit-theme", nextTheme);
+  }
 
   useEffect(() => {
     let demoUser;
@@ -275,7 +287,7 @@ export default function DashboardLayout({ children }) {
 
   return (
     <DashboardContext.Provider value={contextValue}>
-      <div className="banking-app">
+      <div className="banking-app" data-theme={theme}>
         <div className={`banking-shell${notificationsVisible ? " notifications-open" : ""}`}>
           <aside className="banking-sidebar">
             <Link className="banking-brand" href="/" aria-label="Orbit home">
@@ -315,6 +327,15 @@ export default function DashboardLayout({ children }) {
                     <span className="banking-avatar banking-welcome-avatar" aria-hidden="true">{user.slice(0, 1).toUpperCase()}</span>
                     <span className="banking-welcome-text">Welcome back, <b>{user}</b></span>
                   </Link>
+                  <button
+                    aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+                    className="banking-theme-toggle"
+                    onClick={toggleTheme}
+                    title={theme === "dark" ? "Light mode" : "Dark mode"}
+                    type="button"
+                  >
+                    {theme === "dark" ? <Sun aria-hidden="true" size={17} /> : <Moon aria-hidden="true" size={17} />}
+                  </button>
                   <div className="banking-notification-menu" ref={notificationMenuRef}>
                     <button
                       aria-controls="banking-notification-panel"
@@ -364,7 +385,15 @@ export default function DashboardLayout({ children }) {
                     <ArrowLeft aria-hidden="true" size={18} strokeWidth={1.8} />
                   </Link>
                   <span className="banking-topbar-page-title">{pageTitle}</span>
-                  <span aria-hidden="true" className="banking-topbar-page-spacer" />
+                  <button
+                    aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+                    className="banking-theme-toggle"
+                    onClick={toggleTheme}
+                    title={theme === "dark" ? "Light mode" : "Dark mode"}
+                    type="button"
+                  >
+                    {theme === "dark" ? <Sun aria-hidden="true" size={17} /> : <Moon aria-hidden="true" size={17} />}
+                  </button>
                 </>
               )}
             </header>

@@ -147,7 +147,7 @@ export function TransactionRow({ transaction, compact = false }) {
   return (
     <Link
       aria-label={`${merchant}, ${direction}, ${balancesVisible ? formatMinorUnits(amountCents) : "amount hidden"}, ${formatTransactionDate(transaction.date)} at ${transaction.time}`}
-      className={`bank-transaction${compact ? " bank-transaction-compact" : ""}`}
+      className={`bank-transaction ${transaction.amount > 0 ? "bank-transaction-in" : "bank-transaction-out"}${compact ? " bank-transaction-compact" : ""}`}
       href={`/dashboard/transactions/${transaction.id}`}
     >
       <span className={`bank-transaction-icon transaction-icon-${transaction.category.toLowerCase()}`}>
