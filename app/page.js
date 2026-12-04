@@ -294,44 +294,44 @@ export default function Home() {
           <div className="faq-intro" data-reveal="left">
             <p className="eyebrow">Mission briefing</p>
             <h2>Let’s get<br /><span>the facts straight.</span></h2>
-            <p>Important information about this fictional concept and the ideas behind it.</p>
+            <p>Answers about Orbit, account access, services, security, and support.</p>
           </div>
           <div className="faq-list">
             <details data-reveal="right">
               <summary>What is Orbit?</summary>
-              <p>Orbit is a fictional banking concept with a military-inspired identity. It is not a real bank or financial product.</p>
+              <p>Orbit is a private military affiliated banking institution designed to provide secure and dependable financial services. Our platform brings account management, payments, fund transfers and financial planning together through a unified banking experience.</p>
             </details>
             <details data-reveal="right" data-reveal-delay="1">
               <summary>Is Orbit affiliated with the military?</summary>
-              <p>No. Orbit is fictional and is not affiliated with or endorsed by any military branch or government agency.</p>
+              <p>Yes. Orbit operates with a military affiliation and maintains a service structure designed around confidentiality, accountability, discipline and financial security.</p>
             </details>
             <details data-reveal="right" data-reveal-delay="2">
               <summary>Can I open an account here?</summary>
-              <p>No. Orbit is a concept, not a financial institution. It does not open accounts, collect personal information, or provide banking services.</p>
+              <p>Account registration is restricted to invited applicants. Prospective customers must receive an authorized invitation before beginning registration. All applications are subject to identity verification and account approval.</p>
             </details>
             <details data-reveal="right" data-reveal-delay="3">
               <summary>Is my money insured or protected?</summary>
-              <p>There are no accounts or deposits in this concept. It makes no claim about deposit insurance or financial protections.</p>
+              <p>The protection of customer funds is a priority. Applicable deposit protection and safeguarding arrangements depend on the banking institution responsible for holding the funds and the jurisdiction in which the account operates. Customers should refer to the relevant account terms for details.</p>
             </details>
             <details data-reveal="right" data-reveal-delay="4">
               <summary>What types of accounts are available?</summary>
-              <p>The page illustrates everyday banking, savings, and planning tools. These are design examples only; Orbit does not offer real accounts, cards, or loans.</p>
+              <p>Orbit provides banking facilities designed to support everyday financial activities, savings and personal money management. Available services include account balances, incoming and outgoing transfers, payment management and transaction monitoring, subject to account eligibility.</p>
             </details>
             <details data-reveal="right" data-reveal-delay="5">
               <summary>Are there account fees or minimum balances?</summary>
-              <p>No fees or minimums apply because there are no real products. Any balances or amounts shown are illustrative, not an offer or rate.</p>
+              <p>Account charges and minimum balance requirements depend on the account category and services used. Any applicable fees, transaction costs or account conditions are communicated through the relevant banking terms.</p>
             </details>
             <details data-reveal="right" data-reveal-delay="6">
               <summary>How can I contact customer support?</summary>
-              <p>Orbit is a concept interface and has no customer-support team. The help and enquiries menu links to these FAQs only.</p>
+              <p>Customers can contact the Orbit support team through the designated customer service channels. Our support services are intended to assist with account enquiries, transaction concerns, account access, verification and general banking assistance.</p>
             </details>
             <details data-reveal="right" data-reveal-delay="7">
               <summary>How does Orbit protect my information?</summary>
-              <p>This interface does not collect or store personal or banking information. Please do not enter sensitive information on this page.</p>
+              <p>Orbit prioritizes the confidentiality and security of customer information through controlled account access, authentication procedures, encrypted communications and security monitoring. Access to sensitive account information is restricted to authorized personnel and approved processes.</p>
             </details>
             <details data-reveal="right" data-reveal-delay="8">
               <summary>Are the balances and transactions real?</summary>
-              <p>No. Names, balances, transactions, and savings goals shown in the illustrations are fictional information.</p>
+              <p>Account balances and transaction records are maintained through the banking platform's account records. Transactions are recorded according to their processing status, including pending, completed, failed or reversed payments. Account holders can review their available balances and transaction history through their account dashboard.</p>
             </details>
           </div>
         </section>
