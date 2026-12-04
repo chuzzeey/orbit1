@@ -2,11 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { maskAccountSuffix } from "../dashboard/dashboard-data";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [username, setUsername] = useState("anthony");
+  const [serviceId, setServiceId] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
@@ -15,8 +14,8 @@ export default function LoginPage() {
     event.preventDefault();
     setError("");
 
-    if (username.trim().toLowerCase() !== "anthony" || password !== "ant") {
-      setError("Those credentials don’t match. Use the credentials shown above the form.");
+    if (serviceId.trim().toUpperCase() !== "BB-0436" || password !== "4356") {
+      setError("Those credentials do not match command records. Verify your issued credentials.");
       return;
     }
 
@@ -24,7 +23,7 @@ export default function LoginPage() {
       window.sessionStorage.setItem("orbit-demo-user", "Anthony");
       router.push("/dashboard");
     } catch {
-      setError("Your browser blocked the temporary session. Enable session storage and try again.");
+      setError("The access session could not be established. Enable browser session storage and retry.");
     }
   }
 
@@ -35,70 +34,58 @@ export default function LoginPage() {
           <span className="brand-mini-mark" aria-hidden="true" />
           <span>orbit</span>
         </a>
-        <span className="demo-label"><i /> SECURE ENVIRONMENT</span>
+        <span className="demo-label"><i /> SECURE OPERATIONS ENVIRONMENT</span>
       </header>
 
       <main className="auth-layout">
         <section className="auth-story">
-          <p className="eyebrow"><span className="eyebrow-dot" /> Banking that moves with you</p>
+          <p className="auth-kicker">Welcome aboard, Commander.</p>
           <h1>Your money,<br /><span>in good orbit.</span></h1>
-          <p className="auth-story-copy">A private, personal view of your everyday money. Sign in to explore your Orbit dashboard.</p>
-          <div className="auth-visual-card">
-            <div className="auth-visual-top"><span>EVERYDAY ACCOUNT</span><span className="auth-visual-dots">•••</span></div>
-            <strong>$2,840<span>.65</span></strong>
-            <div className="auth-visual-footer"><span>AVAILABLE BALANCE</span><span>{maskAccountSuffix("2048")}</span></div>
-            <div className="auth-visual-orbit orbit-a" />
-            <div className="auth-visual-orbit orbit-b" />
-          </div>
-          <p className="auth-story-note">Fictional account and activity for interface presentation.</p>
+          <p className="auth-story-copy">Manage your military finances from one place. Sign in to review accounts, spending, and savings in the Orbit demo dashboard.</p>
         </section>
 
         <section className="auth-card" aria-labelledby="login-title">
-          <p className="auth-kicker">Welcome back</p>
-          <h2 id="login-title">Sign in to Orbit</h2>
-          <p className="auth-intro">Use the access credentials to continue.</p>
+          <p className="auth-kicker">Verified military personnel</p>
+          <h2 id="login-title">Access Orbit</h2>
+          <p className="auth-intro">Enter your issued credentials to establish command access.</p>
 
-          <div className="demo-credentials">
-            <span>ACCESS CREDENTIALS</span>
-            <p><b>Username</b> anthony <span className="credential-divider">·</span> <b>Password</b> ant</p>
-          </div>
-
-          <form className="auth-form" onSubmit={signIn}>
-            <label htmlFor="username">Username</label>
+          <form autoComplete="off" className="auth-form" onSubmit={signIn}>
+            <label htmlFor="service-id">Service ID</label>
             <input
-              autoComplete="username"
-              id="username"
-              name="username"
-              onChange={(event) => setUsername(event.target.value)}
+              autoComplete="new-password"
+              id="service-id"
+              name="service-id"
+              onChange={(event) => setServiceId(event.target.value)}
+              placeholder="Enter Service ID"
               required
-              value={username}
+              value={serviceId}
             />
 
-            <label htmlFor="password">Password</label>
+            <label htmlFor="password">Access code</label>
             <div className="password-field">
               <input
-                autoComplete="current-password"
+                autoComplete="new-password"
                 id="password"
                 name="password"
                 onChange={(event) => setPassword(event.target.value)}
+                placeholder="Enter access code"
                 required
                 type={showPassword ? "text" : "password"}
                 value={password}
               />
               <button type="button" onClick={() => setShowPassword((visible) => !visible)}>
-                {showPassword ? "Hide" : "Show"}
+                {showPassword ? "Conceal" : "Reveal"}
               </button>
             </div>
 
             {error && <p className="auth-error" role="alert">{error}</p>}
-            <button className="auth-submit" type="submit">Continue</button>
+            <button className="auth-submit" type="submit">Establish access</button>
           </form>
 
-          <p className="auth-switch">New to Orbit? <a href="/signup">Create a profile</a></p>
-          <p className="auth-security-note">Never enter real banking credentials here.</p>
+          <p className="auth-switch">Awaiting clearance? <a href="/signup">Request access</a></p>
         </section>
       </main>
-      <footer className="auth-footer"><a href="/">← Back to Orbit home</a><span>Not a bank · No real accounts or money movement</span></footer>
+      <footer className="auth-footer"><a href="/">← Back to Orbit home</a></footer>
     </div>
   );
 }

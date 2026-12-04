@@ -36,7 +36,7 @@ export default function Navigation() {
             <span className="brand-mini-mark" aria-hidden="true" />
             <span>orbit</span>
           </a>
-          <span className="brand-slogan">Banking that keeps life moving.</span>
+          <span className="brand-slogan">Banking for life in motion.</span>
         </div>
 
         <button
