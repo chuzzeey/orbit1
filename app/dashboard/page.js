@@ -152,7 +152,7 @@ export default function DashboardPage() {
         <aside className="overview-side-column">
           <section className="banking-panel overview-spending" data-reveal="right">
             <div className="banking-panel-heading">
-              <div><p className="banking-eyebrow">Orbit Military Banking · simulated statement</p><h2>{summaryMonthLabel}</h2></div>
+              <div><p className="banking-eyebrow">Orbit Military Banking · statement</p><h2>{summaryMonthLabel}</h2></div>
               <label className="overview-statement-period">
                 <span className="visually-hidden">Statement period</span>
                 <select onChange={(event) => setSelectedSummaryMonth(event.target.value)} value={summaryMonth}>

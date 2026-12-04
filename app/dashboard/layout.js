@@ -38,19 +38,10 @@ const mobileNavigation = [
   { href: "/dashboard/profile", label: "Profile", icon: "profile" },
 ];
 
-function isStoredProfileImage(value) {
-  return value === undefined
-    || value === ""
-    || (typeof value === "string"
-      && value.length <= 1_000_000
-      && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value));
-}
-
 function isStoredDashboardPreferences(value) {
   return value
     && value.version === 1
-    && typeof value.cardLocked === "boolean"
-    && isStoredProfileImage(value.profileImage);
+    && typeof value.cardLocked === "boolean";
 }
 
 function getAuthDisplayName(authUser) {
@@ -59,7 +50,15 @@ function getAuthDisplayName(authUser) {
   return candidates.find((candidate) => typeof candidate === "string" && candidate.trim())?.trim() || "Service member";
 }
 
-function getDashboardLoadMessage() {
+function getDashboardLoadMessage(error) {
+  const errorMessage = `${error?.message || ""} ${error?.details || ""}`;
+  if (
+    ["PGRST205", "42P01"].includes(error?.code)
+    && /orbit_personal_profiles/i.test(errorMessage)
+  ) {
+    return "Profile storage is not set up yet. Run supabase/migrations/20261204192500_orbit_personal_profiles.sql in your Supabase SQL Editor, then refresh.";
+  }
+
   return typeof navigator !== "undefined" && !navigator.onLine
     ? "You're offline. Check your connection to access your account."
     : "We're unable to access your account right now. Please try again shortly.";
@@ -78,6 +77,8 @@ export default function DashboardLayout({ children }) {
   const [accountData, setAccountData] = useState(null);
   const [cardLocked, setCardLocked] = useState(false);
   const [profileImage, setProfileImage] = useState("");
+  const [profilePhotoPath, setProfilePhotoPath] = useState(null);
+  const [personalProfile, setPersonalProfile] = useState(null);
   const [balancesVisible, setBalancesVisible] = useState(true);
   const [notice, setNotice] = useState("");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -135,6 +136,8 @@ export default function DashboardLayout({ children }) {
         setAccountData(null);
         setCardLocked(false);
         setProfileImage("");
+        setProfilePhotoPath(null);
+        setPersonalProfile(null);
         router.replace("/login");
         return;
       }
@@ -152,6 +155,8 @@ export default function DashboardLayout({ children }) {
       setAccountData(null);
       setCardLocked(false);
       setProfileImage("");
+      setProfilePhotoPath(null);
+      setPersonalProfile(null);
 
       const metadataName = getAuthDisplayName(session.user);
       setUser(metadataName);
@@ -159,9 +164,6 @@ export default function DashboardLayout({ children }) {
       async function loadAuthenticatedData() {
         if (!active || activeUserId !== session.user.id || activeRequestId !== requestId) return;
         try {
-          const savedDisplayName = window.sessionStorage.getItem(`orbit-demo-display-name:${session.user.id}`);
-          if (savedDisplayName?.trim()) setUser(savedDisplayName.trim());
-
           const preferencesKey = `orbit-dashboard-preferences:${session.user.id}`;
           const savedPreferences = window.sessionStorage.getItem(preferencesKey);
           if (savedPreferences) {
@@ -170,11 +172,10 @@ export default function DashboardLayout({ children }) {
               throw new Error("The saved dashboard preferences have an unexpected format.");
             }
             setCardLocked(parsedPreferences.cardLocked);
-            setProfileImage(parsedPreferences.profileImage || "");
           }
           window.sessionStorage.removeItem(`orbit-demo-state:${session.user.id}`);
 
-          const [accountResult, transactionResult, cardResult] = await Promise.all([
+          const [accountResult, transactionResult, cardResult, profileResult] = await Promise.all([
             supabase
               .from("orbit_accounts")
               .select("id, account_type, display_name, currency, account_suffix, routing_number, balance_cents")
@@ -188,12 +189,54 @@ export default function DashboardLayout({ children }) {
               .from("orbit_cards")
               .select("id, account_id, card_name, cardholder_name, card_suffix, network, status, created_at")
               .order("created_at", { ascending: false }),
+            supabase
+              .from("orbit_personal_profiles")
+              .select("user_id, display_name, legal_name, contact_email, mobile_phone, date_of_birth, address_line1, address_line2, city, region, postal_code, country, profile_photo_path")
+              .eq("user_id", session.user.id)
+              .single(),
           ]);
-          const queryError = accountResult.error || transactionResult.error || cardResult.error;
+          const queryError = accountResult.error || transactionResult.error || cardResult.error || profileResult.error;
           if (queryError) throw queryError;
+
+          const profile = profileResult.data;
+          const profileTextFields = [
+            profile?.display_name,
+            profile?.legal_name,
+            profile?.contact_email,
+            profile?.mobile_phone,
+            profile?.address_line1,
+            profile?.address_line2,
+            profile?.city,
+            profile?.region,
+            profile?.postal_code,
+            profile?.country,
+          ];
+          const photoPath = profile?.profile_photo_path;
+          if (
+            profile?.user_id !== session.user.id
+            || profileTextFields.some((value) => typeof value !== "string")
+            || (profile.date_of_birth !== null && (typeof profile.date_of_birth !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(profile.date_of_birth)))
+            || (photoPath !== null && photoPath !== `${session.user.id}/profile.jpg`)
+          ) {
+            throw new Error("Supabase returned an invalid personal profile.");
+          }
 
           const financialData = normalizeFinancialRecords(accountResult.data, transactionResult.data, cardResult.data);
           if (!active || activeUserId !== session.user.id || activeRequestId !== requestId) return;
+          setUser(profile.display_name);
+          setPersonalProfile({
+            legalName: profile.legal_name,
+            email: profile.contact_email,
+            phone: profile.mobile_phone,
+            dateOfBirth: profile.date_of_birth || "",
+            address: profile.address_line1,
+            addressExtra: profile.address_line2,
+            city: profile.city,
+            region: profile.region,
+            postalCode: profile.postal_code,
+            country: profile.country,
+          });
+          setProfilePhotoPath(photoPath);
           setAccountData(financialData);
           setBalanceCents(financialData.checkingBalanceCents);
           setTransactions(financialData.transactions);
@@ -202,8 +245,12 @@ export default function DashboardLayout({ children }) {
           setAuthorized(true);
         } catch (error) {
           if (!active || activeUserId !== session.user.id || activeRequestId !== requestId) return;
-          console.error("Dashboard account data could not be loaded.", error);
-          setSessionError(getDashboardLoadMessage());
+          console.error("Dashboard account data could not be loaded.", {
+            code: error?.code,
+            message: error?.message,
+            details: error?.details,
+          });
+          setSessionError(getDashboardLoadMessage(error));
         }
       }
 
@@ -338,12 +385,50 @@ export default function DashboardLayout({ children }) {
     try {
       window.sessionStorage.setItem(
         `orbit-dashboard-preferences:${authUserId}`,
-        JSON.stringify({ version: 1, cardLocked, profileImage }),
+        JSON.stringify({ version: 1, cardLocked }),
       );
     } catch {
       setSessionError("The browser could not save dashboard preferences. Check session storage before continuing.");
     }
-  }, [stateLoaded, authUserId, cardLocked, profileImage]);
+  }, [stateLoaded, authUserId, cardLocked]);
+
+  useEffect(() => {
+    if (!stateLoaded || !authUserId || !profilePhotoPath) {
+      setProfileImage("");
+      return undefined;
+    }
+
+    let active = true;
+    let refreshTimeout;
+    const refreshSignedPhotoUrl = async () => {
+      const { data, error } = await getSupabaseClient()
+        .storage
+        .from("orbit-profile-photos")
+        .createSignedUrl(profilePhotoPath, 60 * 60);
+      if (error) throw new Error(`The profile photo could not be loaded: ${error.message}`);
+      if (!data?.signedUrl) throw new Error("Supabase did not return a profile photo URL.");
+      if (!active) return;
+      setProfileImage(data.signedUrl);
+      refreshTimeout = window.setTimeout(() => {
+        refreshSignedPhotoUrl().catch((caughtError) => {
+          if (!active) return;
+          console.error("The profile photo URL could not be refreshed.", caughtError);
+          setNotice(caughtError instanceof Error ? caughtError.message : "The profile photo could not be refreshed.");
+        });
+      }, 45 * 60 * 1000);
+    };
+
+    refreshSignedPhotoUrl().catch((caughtError) => {
+      if (!active) return;
+      console.error("The profile photo could not be loaded.", caughtError);
+      setNotice(caughtError instanceof Error ? caughtError.message : "The profile photo could not be loaded.");
+    });
+
+    return () => {
+      active = false;
+      if (refreshTimeout) window.clearTimeout(refreshTimeout);
+    };
+  }, [authUserId, profilePhotoPath, stateLoaded]);
 
   useEffect(() => {
     if (!notificationsOpen) return undefined;
@@ -412,19 +497,108 @@ export default function DashboardLayout({ children }) {
     };
   }, [signOutOpen, isSigningOut]);
 
-  function updateDisplayName(nextName) {
-    const displayName = nextName.trim();
-    if (!displayName) return "Enter a display name.";
-    if (!authUserId) return "Your sign-in session has expired. Sign in again before changing your profile.";
+  async function savePersonalProfile(profile) {
+    if (!authUserId) throw new Error("Your sign-in session has expired. Sign in again before changing your profile.");
 
-    try {
-      window.sessionStorage.setItem(`orbit-demo-display-name:${authUserId}`, displayName);
-      setUser(displayName);
-      setNotice("Profile name updated for this browser session.");
-      return "";
-    } catch {
-      return "The browser could not save this profile change. Check session storage and try again.";
-    }
+    const savedProfile = {
+      displayName: profile.displayName.trim(),
+      legalName: profile.legalName.trim(),
+      email: profile.email.trim(),
+      phone: profile.phone.trim(),
+      dateOfBirth: profile.dateOfBirth || null,
+      address: profile.address.trim(),
+      addressExtra: profile.addressExtra.trim(),
+      city: profile.city.trim(),
+      region: profile.region.trim(),
+      postalCode: profile.postalCode.trim(),
+      country: profile.country.trim(),
+    };
+    const { data, error } = await getSupabaseClient()
+      .from("orbit_personal_profiles")
+      .update({
+        display_name: savedProfile.displayName,
+        legal_name: savedProfile.legalName,
+        contact_email: savedProfile.email,
+        mobile_phone: savedProfile.phone,
+        date_of_birth: savedProfile.dateOfBirth,
+        address_line1: savedProfile.address,
+        address_line2: savedProfile.addressExtra,
+        city: savedProfile.city,
+        region: savedProfile.region,
+        postal_code: savedProfile.postalCode,
+        country: savedProfile.country,
+      })
+      .eq("user_id", authUserId)
+      .select("user_id")
+      .maybeSingle();
+    if (error) throw new Error(`Profile details could not be saved: ${error.message}`);
+    if (data?.user_id !== authUserId) throw new Error("Supabase did not find your profile to update.");
+
+    setUser(savedProfile.displayName);
+    setPersonalProfile({
+      legalName: savedProfile.legalName,
+      email: savedProfile.email,
+      phone: savedProfile.phone,
+      dateOfBirth: savedProfile.dateOfBirth || "",
+      address: savedProfile.address,
+      addressExtra: savedProfile.addressExtra,
+      city: savedProfile.city,
+      region: savedProfile.region,
+      postalCode: savedProfile.postalCode,
+      country: savedProfile.country,
+    });
+    setNotice("Personal profile saved to Supabase.");
+  }
+
+  async function uploadProfilePhoto(imageBlob) {
+    if (!authUserId) throw new Error("Your sign-in session has expired. Sign in again before changing your photo.");
+
+    const profilePhotoPath = `${authUserId}/profile.jpg`;
+    const storage = getSupabaseClient().storage.from("orbit-profile-photos");
+    const { error: uploadError } = await storage.upload(profilePhotoPath, imageBlob, {
+      cacheControl: "3600",
+      contentType: "image/jpeg",
+      upsert: true,
+    });
+    if (uploadError) throw new Error(`Profile photo upload failed: ${uploadError.message}`);
+
+    const { data: signedUrlData, error: signedUrlError } = await storage.createSignedUrl(profilePhotoPath, 60 * 60);
+    if (signedUrlError) throw new Error(`The photo uploaded, but its private URL could not be created: ${signedUrlError.message}`);
+    if (!signedUrlData?.signedUrl) throw new Error("Supabase did not return a private profile photo URL.");
+
+    const { data, error } = await getSupabaseClient()
+      .from("orbit_personal_profiles")
+      .update({ profile_photo_path: profilePhotoPath })
+      .eq("user_id", authUserId)
+      .select("user_id")
+      .maybeSingle();
+    if (error) throw new Error(`The photo uploaded, but your profile could not be updated: ${error.message}`);
+    if (data?.user_id !== authUserId) throw new Error("The photo uploaded, but Supabase did not find your profile to update.");
+
+    setProfilePhotoPath(profilePhotoPath);
+    setProfileImage(signedUrlData.signedUrl);
+  }
+
+  async function removeProfilePhoto() {
+    if (!authUserId) throw new Error("Your sign-in session has expired. Sign in again before changing your photo.");
+
+    const profilePhotoPath = `${authUserId}/profile.jpg`;
+    const { data, error } = await getSupabaseClient()
+      .from("orbit_personal_profiles")
+      .update({ profile_photo_path: null })
+      .eq("user_id", authUserId)
+      .select("user_id")
+      .maybeSingle();
+    if (error) throw new Error(`The profile photo could not be removed: ${error.message}`);
+    if (data?.user_id !== authUserId) throw new Error("Supabase did not find your profile to update.");
+
+    setProfilePhotoPath(null);
+    setProfileImage("");
+    const { error: removalError } = await getSupabaseClient()
+      .storage
+      .from("orbit-profile-photos")
+      .remove([profilePhotoPath]);
+    if (removalError) throw new Error(`Your profile no longer uses this photo, but the stored image could not be deleted: ${removalError.message}`);
   }
 
   function closeSignOutModal() {
@@ -600,7 +774,10 @@ export default function DashboardLayout({ children }) {
   const contextValue = {
     user,
     setUser,
-    updateDisplayName,
+    personalProfile,
+    savePersonalProfile,
+    uploadProfilePhoto,
+    removeProfilePhoto,
     balanceCents,
     transactions,
     setTransactions,

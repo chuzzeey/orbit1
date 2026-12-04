@@ -8,7 +8,6 @@ import { useDashboard } from "../dashboard-context";
 import ScrollReveal from "../../scroll-reveal";
 
 const maxProfilePhotoBytes = 5 * 1024 * 1024;
-const maxProfilePhotoDataLength = 1_000_000;
 
 function decodeImageFile(file) {
   return new Promise((resolve, reject) => {
@@ -26,33 +25,74 @@ function decodeImageFile(file) {
   });
 }
 
+function encodeProfilePhoto(canvas) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        reject(new Error("Your browser could not prepare this image. Try another file."));
+        return;
+      }
+      if (blob.size > maxProfilePhotoBytes) {
+        reject(new Error("This photo could not be compressed enough to save. Choose a simpler image."));
+        return;
+      }
+      resolve(blob);
+    }, "image/jpeg", 0.82);
+  });
+}
+
 export default function ProfilePage() {
-  const { user, profileImage, setProfileImage, balancesVisible, setBalancesVisible, updateDisplayName, requestSignOut } = useDashboard();
+  const {
+    user,
+    profileImage,
+    personalProfile,
+    savePersonalProfile,
+    uploadProfilePhoto,
+    removeProfilePhoto,
+    balancesVisible,
+    setBalancesVisible,
+    requestSignOut,
+  } = useDashboard();
   const photoInputRef = useRef(null);
   const [name, setName] = useState(user);
-  const [profileFields, setProfileFields] = useState({
-    legalName: "",
-    email: "",
-    phone: "",
-    dateOfBirth: "",
-    address: "",
-    addressExtra: "",
-    city: "",
-    region: "",
-    postalCode: "",
-    country: "",
-  });
+  const [profileFields, setProfileFields] = useState(() => ({
+    legalName: personalProfile?.legalName || "",
+    email: personalProfile?.email || "",
+    phone: personalProfile?.phone || "",
+    dateOfBirth: personalProfile?.dateOfBirth || "",
+    address: personalProfile?.address || "",
+    addressExtra: personalProfile?.addressExtra || "",
+    city: personalProfile?.city || "",
+    region: personalProfile?.region || "",
+    postalCode: personalProfile?.postalCode || "",
+    country: personalProfile?.country || "",
+  }));
   const [error, setError] = useState("");
   const [savedMessage, setSavedMessage] = useState("");
   const [photoError, setPhotoError] = useState("");
   const [photoMessage, setPhotoMessage] = useState("");
   const [processingPhoto, setProcessingPhoto] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
 
-  function saveProfile(event) {
+  async function saveProfile(event) {
     event.preventDefault();
-    const message = updateDisplayName(name);
-    setError(message);
-    setSavedMessage(message ? "" : "Display name saved for this browser session. Other details remain only in this page.");
+    setError("");
+    setSavedMessage("");
+    if (!name.trim()) {
+      setError("Enter a display name.");
+      return;
+    }
+
+    setSavingProfile(true);
+    try {
+      await savePersonalProfile({ displayName: name, ...profileFields });
+      setName(name.trim());
+      setSavedMessage("Profile details saved to Supabase.");
+    } catch (caughtError) {
+      setError(caughtError instanceof Error ? caughtError.message : "Profile details could not be saved.");
+    } finally {
+      setSavingProfile(false);
+    }
   }
 
   function updateProfileField(field, value) {
@@ -93,13 +133,9 @@ export default function ProfilePage() {
       context.fillStyle = "#ffffff";
       context.fillRect(0, 0, canvas.width, canvas.height);
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      const imageData = canvas.toDataURL("image/jpeg", 0.82);
-      if (imageData.length > maxProfilePhotoDataLength) {
-        throw new Error("This image could not be compressed enough to save. Choose a simpler photo.");
-      }
-
-      setProfileImage(imageData);
-      setPhotoMessage("Profile photo updated for this browser session.");
+      const imageBlob = await encodeProfilePhoto(canvas);
+      await uploadProfilePhoto(imageBlob);
+      setPhotoMessage("Profile photo uploaded to Supabase.");
     } catch (caughtError) {
       setPhotoError(caughtError instanceof Error ? caughtError.message : "The photo could not be processed.");
     } finally {
@@ -107,10 +143,19 @@ export default function ProfilePage() {
     }
   }
 
-  function removeProfilePhoto() {
-    setProfileImage("");
+  async function handleRemoveProfilePhoto() {
     setPhotoError("");
-    setPhotoMessage("Profile photo removed.");
+    setPhotoMessage("");
+    setProcessingPhoto(true);
+    try {
+      await removeProfilePhoto();
+      setPhotoMessage("Profile photo removed.");
+    } catch (caughtError) {
+      setPhotoMessage("");
+      setPhotoError(caughtError instanceof Error ? caughtError.message : "The profile photo could not be removed.");
+    } finally {
+      setProcessingPhoto(false);
+    }
   }
 
   return (
@@ -163,7 +208,7 @@ export default function ProfilePage() {
             {processingPhoto ? "Preparing photo…" : profileImage ? "Change photo" : "Upload profile photo"}
           </button>
           {profileImage && (
-            <button className="profile-remove-button" onClick={removeProfilePhoto} type="button">
+            <button className="profile-remove-button" disabled={processingPhoto} onClick={handleRemoveProfilePhoto} type="button">
               <Trash2 aria-hidden="true" size={15} />
               Remove
             </button>
@@ -187,28 +232,28 @@ export default function ProfilePage() {
               <h3>Identity & contact</h3>
               <div className="profile-field-grid">
                 <label htmlFor="profile-display-name">Display name<input id="profile-display-name" autoComplete="nickname" maxLength={32} onChange={(event) => { setName(event.target.value); setError(""); setSavedMessage(""); }} required value={name} /></label>
-                <label htmlFor="profile-legal-name">Full legal name<input autoComplete="name" id="profile-legal-name" onChange={(event) => updateProfileField("legalName", event.target.value)} placeholder="Not provided" value={profileFields.legalName} /></label>
-                <label htmlFor="profile-email">Email address<input autoComplete="email" id="profile-email" onChange={(event) => updateProfileField("email", event.target.value)} placeholder="name@example.test" type="email" value={profileFields.email} /></label>
-                <label htmlFor="profile-phone">Mobile phone<input autoComplete="tel" id="profile-phone" onChange={(event) => updateProfileField("phone", event.target.value)} placeholder="(555) 010-0000" type="tel" value={profileFields.phone} /></label>
+                <label htmlFor="profile-legal-name">Full legal name<input autoComplete="name" id="profile-legal-name" maxLength={120} onChange={(event) => updateProfileField("legalName", event.target.value)} placeholder="Not provided" value={profileFields.legalName} /></label>
+                <label htmlFor="profile-email">Email address<input autoComplete="email" id="profile-email" maxLength={254} onChange={(event) => updateProfileField("email", event.target.value)} placeholder="name@example.test" type="email" value={profileFields.email} /></label>
+                <label htmlFor="profile-phone">Mobile phone<input autoComplete="tel" id="profile-phone" maxLength={40} onChange={(event) => updateProfileField("phone", event.target.value)} placeholder="(555) 010-0000" type="tel" value={profileFields.phone} /></label>
                 <label htmlFor="profile-date-of-birth">Date of birth<input autoComplete="bday" id="profile-date-of-birth" onChange={(event) => updateProfileField("dateOfBirth", event.target.value)} type="date" value={profileFields.dateOfBirth} /></label>
               </div>
             </div>
             <div className="profile-field-section" data-reveal="up" data-reveal-delay="1">
               <h3>Mailing address</h3>
               <div className="profile-field-grid">
-                <label className="profile-field-full" htmlFor="profile-address">Street address<input autoComplete="address-line1" id="profile-address" onChange={(event) => updateProfileField("address", event.target.value)} placeholder="Not provided" value={profileFields.address} /></label>
-                <label className="profile-field-full" htmlFor="profile-address-extra"><span>Apartment, suite, or unit <small>Optional</small></span><input autoComplete="address-line2" id="profile-address-extra" onChange={(event) => updateProfileField("addressExtra", event.target.value)} placeholder="Optional" value={profileFields.addressExtra} /></label>
-                <label htmlFor="profile-city">City<input autoComplete="address-level2" id="profile-city" onChange={(event) => updateProfileField("city", event.target.value)} placeholder="Not provided" value={profileFields.city} /></label>
-                <label htmlFor="profile-region">State or region<input autoComplete="address-level1" id="profile-region" onChange={(event) => updateProfileField("region", event.target.value)} placeholder="Not provided" value={profileFields.region} /></label>
-                <label htmlFor="profile-postal-code">ZIP or postal code<input autoComplete="postal-code" id="profile-postal-code" onChange={(event) => updateProfileField("postalCode", event.target.value)} placeholder="Not provided" value={profileFields.postalCode} /></label>
-                <label htmlFor="profile-country">Country<input autoComplete="country-name" id="profile-country" onChange={(event) => updateProfileField("country", event.target.value)} placeholder="Not provided" value={profileFields.country} /></label>
+                <label className="profile-field-full" htmlFor="profile-address">Street address<input autoComplete="address-line1" id="profile-address" maxLength={160} onChange={(event) => updateProfileField("address", event.target.value)} placeholder="Not provided" value={profileFields.address} /></label>
+                <label className="profile-field-full" htmlFor="profile-address-extra"><span>Apartment, suite, or unit <small>Optional</small></span><input autoComplete="address-line2" id="profile-address-extra" maxLength={100} onChange={(event) => updateProfileField("addressExtra", event.target.value)} placeholder="Optional" value={profileFields.addressExtra} /></label>
+                <label htmlFor="profile-city">City<input autoComplete="address-level2" id="profile-city" maxLength={100} onChange={(event) => updateProfileField("city", event.target.value)} placeholder="Not provided" value={profileFields.city} /></label>
+                <label htmlFor="profile-region">State or region<input autoComplete="address-level1" id="profile-region" maxLength={100} onChange={(event) => updateProfileField("region", event.target.value)} placeholder="Not provided" value={profileFields.region} /></label>
+                <label htmlFor="profile-postal-code">ZIP or postal code<input autoComplete="postal-code" id="profile-postal-code" maxLength={24} onChange={(event) => updateProfileField("postalCode", event.target.value)} placeholder="Not provided" value={profileFields.postalCode} /></label>
+                <label htmlFor="profile-country">Country<input autoComplete="country-name" id="profile-country" maxLength={100} onChange={(event) => updateProfileField("country", event.target.value)} placeholder="Not provided" value={profileFields.country} /></label>
               </div>
             </div>
             {error && <p className="profile-form-error" role="alert">{error}</p>}
             {savedMessage && <p className="profile-form-success" role="status">{savedMessage}</p>}
-            <button className="banking-submit-button" type="submit">Save profile</button>
+            <button className="banking-submit-button" disabled={savingProfile} type="submit">{savingProfile ? "Saving profile…" : "Save profile"}</button>
           </form>
-          <p className="profile-note">The display name and photo are saved to this browser session. Other fields stay in page memory only. Do not enter real sensitive information.</p>
+          <p className="profile-note">Profile details are saved to your Supabase project. This demo is not designed for real identity data; use fictional information only.</p>
         </section>
 
         <aside className="profile-side-column">
@@ -224,7 +269,7 @@ export default function ProfilePage() {
             </div>
             <div className="profile-session-info">
               <AppIcon name="lock" size={17} />
-              <p><b>Browser-only session</b><small>This interface does not connect to a bank or store real customer records.</small></p>
+              <p><b>Supabase-backed profile</b><small>Profile details and simulated account records are stored in your Supabase project; no real bank is connected.</small></p>
             </div>
             <Link className="profile-help-link" href="/dashboard/help"><AppIcon name="help" size={16} />Help &amp; concept information</Link>
           </section>
