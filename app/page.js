@@ -47,8 +47,8 @@ export default function Home() {
                   <div className="home-preview-island" aria-hidden="true" />
                   <section className="home-dashboard-preview" aria-label="Orbit account overview preview">
                 <header className="home-preview-topbar">
-                  <span className="home-preview-avatar">A</span>
-                  <p>Welcome back, <b>Anthony</b></p>
+                  <span className="home-preview-avatar">D</span>
+                  <p>Welcome back, <b>Delsi</b></p>
                   <span className="home-preview-tool" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z" /></svg>
                   </span>
@@ -58,20 +58,20 @@ export default function Home() {
                 </header>
 
                 <div className="home-preview-content">
-                  <section className="home-preview-total" aria-label="Total across two accounts: 1,252,840 dollars and 65 cents">
+                  <section className="home-preview-total" aria-label="Total across two accounts: 2,676 dollars">
                     <div className="home-preview-total-heading">
                       <span className="home-preview-brand"><span className="brand-mini-mark" /> Orbit overview</span>
                       <span className="home-preview-unit">USD <i /> 2 accounts</span>
                     </div>
                     <p>Total across your accounts</p>
                     <div className="home-preview-amount">
-                      <strong>$1,252,840.65</strong>
+                      <strong>$2,676.00</strong>
                       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" /><circle cx="12" cy="12" r="2.5" /></svg>
                     </div>
                     <span className="home-preview-caption">A little more room for what’s next.</span>
                     <div className="home-preview-breakdown">
-                      <span><i className="home-preview-checking-dot" />Checking<b>$2,840.65</b></span>
-                      <span><i className="home-preview-savings-dot" />Savings<b>$1,250,000.00</b></span>
+                      <span><i className="home-preview-checking-dot" />Checking<b>$2,542.00</b></span>
+                      <span><i className="home-preview-savings-dot" />Savings<b>$134.00</b></span>
                     </div>
                     <span className="home-preview-orbit" aria-hidden="true" />
                   </section>
@@ -84,12 +84,12 @@ export default function Home() {
                     <div className="home-preview-account-row">
                       <span className="home-preview-account-icon checking"><svg viewBox="0 0 24 24"><path d="m3 9 9-5 9 5M4 20h16M6 10v7m4-7v7m4-7v7m4-7v7" /></svg></span>
                       <span className="home-preview-account-name"><b>Everyday checking</b><small>Checking · •••• 2048</small></span>
-                      <strong>$2,840.65</strong><span className="home-preview-chevron">›</span>
+                      <strong>$2,542.00</strong><span className="home-preview-chevron">›</span>
                     </div>
                     <div className="home-preview-account-row">
                       <span className="home-preview-account-icon savings"><svg viewBox="0 0 24 24"><path d="M3 9h18l-2-5H5L3 9Zm1 0v11h16V9M8 12v5m4-5v5m4-5v5" /></svg></span>
                       <span className="home-preview-account-name"><b>Orbit savings</b><small>Savings · •••• 7302</small></span>
-                      <strong>$1,250,000.00</strong><span className="home-preview-chevron">›</span>
+                      <strong>$134.00</strong><span className="home-preview-chevron">›</span>
                     </div>
                   </section>
 
@@ -127,11 +127,11 @@ export default function Home() {
               </span>
               <span className="home-preview-float-copy"><b>Latest activity</b><strong>Base Commissary</strong><small>Card purchase · −$214.68</small></span>
             </div>
-            <div className="home-preview-float home-preview-balance-float" aria-label="Available balance: 2,840 dollars and 65 cents, up 4.8 percent this month">
+            <div className="home-preview-float home-preview-balance-float" aria-label="Available balance: 2,542 dollars, up 4.8 percent this month">
               <span className="home-preview-float-icon balance" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18m-14 5h4" /></svg>
               </span>
-              <span className="home-preview-float-copy"><b>Available balance</b><strong>$2,840.65</strong><small><i>↗ 4.8%</i> this month</small></span>
+              <span className="home-preview-float-copy"><b>Available balance</b><strong>$2,542.00</strong><small><i>↗ 4.8%</i> this month</small></span>
             </div>
             <div className="home-preview-float home-preview-savings-float" aria-label="Savings goal: A little getaway, 82 percent complete">
               <span className="home-preview-float-icon savings" aria-hidden="true">
