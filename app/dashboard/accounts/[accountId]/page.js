@@ -40,6 +40,7 @@ export default function AccountDetailPage() {
   const [copiedField, setCopiedField] = useState("");
   const [copyError, setCopyError] = useState("");
   const [accountNumberModalOpen, setAccountNumberModalOpen] = useState(false);
+  const [lostPhoneAccessOpen, setLostPhoneAccessOpen] = useState(false);
   const [otpDigits, setOtpDigits] = useState(Array(6).fill(""));
   const [otpError, setOtpError] = useState("");
   const [verificationStatus, setVerificationStatus] = useState("idle");
@@ -117,6 +118,7 @@ export default function AccountDetailPage() {
     setOtpDigits(Array(6).fill(""));
     setOtpError("");
     setVerificationStatus("idle");
+    setLostPhoneAccessOpen(false);
     accountNumberTriggerRef.current?.focus();
   }
 
@@ -312,7 +314,24 @@ export default function AccountDetailPage() {
             <div className="account-otp-destination">
               <span>REGISTERED PHONE NUMBER</span>
               <b>+1 (***) ***-0148</b>
+              <button
+                aria-controls="account-otp-access-help"
+                aria-expanded={lostPhoneAccessOpen}
+                className="account-otp-help-link"
+                onClick={() => setLostPhoneAccessOpen((open) => !open)}
+                type="button"
+              >
+                Lost access to this number?
+              </button>
             </div>
+            {lostPhoneAccessOpen && (
+              <div className="account-otp-access-help" id="account-otp-access-help" role="note">
+                <strong>In-person verification required</strong>
+                <p>
+                  To update your registered number or credentials, visit the authorized head office at your assigned camp in person. Staff will verify your identity before making changes. For your security, these updates cannot be completed online or by phone.
+                </p>
+              </div>
+            )}
             {verificationStatus === "error" && (
               <div className="account-otp-error" role="alert" aria-live="assertive">
                 <strong>Verification couldn’t be completed</strong>
@@ -330,7 +349,7 @@ export default function AccountDetailPage() {
               ) : verificationStatus === "error" ? (
                 "Try Again"
               ) : (
-                "Verify &amp; Reveal Account"
+                "Verify & Reveal Account"
               )}
             </button>
             <div className="account-otp-resend">
