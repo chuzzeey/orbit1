@@ -134,7 +134,6 @@ export default function CardsPage() {
             <span>4 styles</span>
           </div>
           <AnimatedCardStack className="cards-page-card-stack" locked={cardLocked} user={user} />
-          <p className="cards-page-caption">Fictional card designs · no card has been issued</p>
           <button
             aria-haspopup="dialog"
             className="banking-submit-button card-details-trigger"
@@ -149,7 +148,6 @@ export default function CardsPage() {
         <section className="banking-panel card-controls-panel" data-reveal="right">
           <p className="banking-eyebrow">Card controls</p>
           <h2>Manage card display</h2>
-          <p>Enter your profile PIN to lock or unlock this card illustration. No real payment card is controlled.</p>
           <div className="card-control-row">
             <span className="card-control-icon"><AppIcon name={cardLocked ? "lock" : "unlock"} size={18} /></span>
             <span><b>Card lock</b><small>{cardLocked ? "Display is locked" : "Display is unlocked"}</small></span>

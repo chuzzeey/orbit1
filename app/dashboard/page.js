@@ -146,7 +146,6 @@ export default function DashboardPage() {
           <div className="banking-transaction-list">
             {recentTransactions.map((transaction) => <TransactionRow compact key={transaction.id} transaction={transaction} />)}
           </div>
-          <p className="banking-footnote">Activity details are informational and not a statement.</p>
         </section>
 
         <aside className="overview-side-column">
@@ -185,7 +184,7 @@ export default function DashboardPage() {
                 </div>
               ))}
             </div>
-            <p className="overview-statement-disclaimer">{monthlySummary.transactionCount} transactions · Simulated banking record, not an official statement.</p>
+            <p className="overview-statement-disclaimer">{monthlySummary.transactionCount} transactions</p>
           </section>
 
           <section className="overview-card-gallery" aria-label="Explore Orbit card styles" data-reveal="scale">
