@@ -235,6 +235,87 @@ export default function DashboardLayout({ children }) {
   }, [router]);
 
   useEffect(() => {
+    if (!stateLoaded || !authUserId) return undefined;
+
+    let active = true;
+    let requestId = 0;
+    let refreshTimeout = null;
+    const supabase = getSupabaseClient();
+    const refreshErrorNotice = "Live balance refresh failed. Refresh the page to try again.";
+
+    async function refreshFinancialData() {
+      const currentRequestId = ++requestId;
+      const [accountResult, transactionResult, cardResult] = await Promise.all([
+        supabase
+          .from("orbit_accounts")
+          .select("id, account_type, display_name, currency, account_suffix, routing_number, balance_cents")
+          .order("account_type"),
+        supabase
+          .from("orbit_transactions")
+          .select("id, account_id, merchant, detail, category, transaction_date, transaction_time, amount_cents, created_at")
+          .order("transaction_date", { ascending: false })
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("orbit_cards")
+          .select("id, account_id, card_name, cardholder_name, card_suffix, network, status, created_at")
+          .order("created_at", { ascending: false }),
+      ]);
+      const queryError = accountResult.error || transactionResult.error || cardResult.error;
+      if (queryError) throw new Error(queryError.message);
+
+      const financialData = normalizeFinancialRecords(accountResult.data, transactionResult.data, cardResult.data);
+      if (!active || currentRequestId !== requestId) return;
+      setAccountData(financialData);
+      setBalanceCents(financialData.checkingBalanceCents);
+      setTransactions(financialData.transactions);
+      setNotice((current) => current === refreshErrorNotice ? "" : current);
+    }
+
+    function scheduleFinancialRefresh() {
+      if (refreshTimeout !== null) window.clearTimeout(refreshTimeout);
+      refreshTimeout = window.setTimeout(() => {
+        refreshTimeout = null;
+        void refreshFinancialData().catch((error) => {
+          if (!active) return;
+          console.error("Live dashboard refresh failed.", error);
+          setNotice(refreshErrorNotice);
+        });
+      }, 100);
+    }
+
+    const channel = supabase
+      .channel(`orbit-financial-updates-${authUserId}`)
+      .on("postgres_changes", {
+        event: "UPDATE",
+        schema: "public",
+        table: "orbit_accounts",
+        filter: `user_id=eq.${authUserId}`,
+      }, scheduleFinancialRefresh)
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "orbit_transactions",
+        filter: `user_id=eq.${authUserId}`,
+      }, scheduleFinancialRefresh)
+      .subscribe((status, error) => {
+        if (!active) return;
+        if (status === "SUBSCRIBED") {
+          setNotice((current) => current === refreshErrorNotice ? "" : current);
+          scheduleFinancialRefresh();
+        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          console.error("Live dashboard subscription failed.", error);
+          setNotice("Live balance updates are unavailable. Refresh the page to see the latest balance.");
+        }
+      });
+
+    return () => {
+      active = false;
+      if (refreshTimeout !== null) window.clearTimeout(refreshTimeout);
+      void supabase.removeChannel(channel);
+    };
+  }, [authUserId, stateLoaded]);
+
+  useEffect(() => {
     if (!stateLoaded || !authUserId) return;
     try {
       window.sessionStorage.setItem(

@@ -1,12 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowDownToLine, ArrowUpFromLine, ChevronDown, CreditCard, Eye, EyeOff, LogOut, Pencil, Plus, RefreshCw, Search, Trash2, Users, Wallet } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, ChevronDown, Eye, EyeOff, LogOut, Pencil, Plus, RefreshCw, Search, Trash2, Users, Wallet } from "lucide-react";
 import { getSupabaseClient } from "../../lib/supabase-client";
 import { formatMinorUnits, parseAmountToMinorUnits } from "../dashboard/dashboard-data";
 
 const transactionCategories = ["Card", "Bills", "Travel", "Transfer", "Income", "Adjustment"];
-const cardNetworks = ["ORBIT", "VISA", "MASTERCARD", "DISCOVER"];
 
 function amountInputValue(amountCents) {
   return (Math.abs(Number(amountCents) || 0) / 100).toFixed(2);
@@ -23,18 +22,6 @@ function transactionFormValue(transaction, accountId) {
     time: transaction?.transaction_time || new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(new Date()),
     direction: Number(transaction?.amount_cents) > 0 ? "incoming" : "outgoing",
     amount: transaction ? amountInputValue(transaction.amount_cents) : "",
-  };
-}
-
-function cardFormValue(card = {}) {
-  return {
-    id: card.id || "",
-    accountId: card.account_id || "",
-    name: card.card_name || "",
-    cardholder: card.cardholder_name || "",
-    suffix: card.card_suffix || "",
-    network: card.network || "ORBIT",
-    status: card.status || "active",
   };
 }
 
@@ -64,7 +51,6 @@ export default function PrivateDashboardPage() {
   const [accountForms, setAccountForms] = useState({});
   const [adjustments, setAdjustments] = useState({});
   const [transactionForm, setTransactionForm] = useState(transactionFormValue());
-  const [cardForm, setCardForm] = useState(cardFormValue());
   const detailRequestRef = useRef(0);
   const selectedUserIdRef = useRef(selectedUserId);
   selectedUserIdRef.current = selectedUserId;
@@ -106,7 +92,6 @@ export default function PrivateDashboardPage() {
     setAccountForms(Object.fromEntries(nextData.accounts.map((account) => [account.id, accountFormValue(account)])));
     setAdjustments(Object.fromEntries(nextData.accounts.map((account) => [account.id, { operation: "add", amount: "", note: "" }])));
     setTransactionForm(transactionFormValue(null, nextData.accounts[0]?.id));
-    setCardForm(cardFormValue({ account_id: nextData.accounts[0]?.id }));
   }, []);
 
   const refresh = useCallback(async (preferredUserId = selectedUserId) => {
@@ -366,32 +351,6 @@ export default function PrivateDashboardPage() {
     }, "Transaction deleted and balance recalculated.");
   }
 
-  function submitCard(event) {
-    event.preventDefault();
-    void runAction(async () => {
-      const { error: requestError } = await getSupabaseClient().rpc("save_orbit_admin_card", {
-        p_card_id: cardForm.id || null,
-        p_account_id: cardForm.accountId,
-        p_card_name: cardForm.name,
-        p_cardholder_name: cardForm.cardholder,
-        p_card_suffix: cardForm.suffix,
-        p_network: cardForm.network,
-        p_status: cardForm.status,
-      });
-      if (requestError) throw new Error(requestError.message);
-      setCardForm(cardFormValue(userData?.cards[0]));
-    }, cardForm.id ? "Card details updated." : "Card added.");
-  }
-
-  function deleteCard(card) {
-    if (!window.confirm(`Delete ${card.card_name} ending ${card.card_suffix}?`)) return;
-    void runAction(async () => {
-      const { error: requestError } = await getSupabaseClient().rpc("delete_orbit_admin_card", { p_card_id: card.id });
-      if (requestError) throw new Error(requestError.message);
-      if (cardForm.id === card.id) setCardForm(cardFormValue());
-    }, "Card deleted.");
-  }
-
   const filteredUsers = users.filter((row) => (
     `${row.service_id} ${row.display_name} ${row.email || ""}`.toLowerCase().includes(search.trim().toLowerCase())
   ));
@@ -609,32 +568,7 @@ export default function PrivateDashboardPage() {
                     <span>{userData.cards.length} cards</span>
                   </button>
                   <div className="private-admin-accordion-content" hidden={expandedAdminSection !== "cards"} id="private-admin-cards-content">
-                  <form className="private-admin-panel private-admin-card-form" onSubmit={submitCard}>
-                    <div className="private-admin-form-title"><b>{cardForm.id ? "Edit card" : "Add card"}</b>{cardForm.id && <button className="private-admin-text-button" onClick={() => setCardForm(cardFormValue())} type="button">Cancel edit</button>}</div>
-                    <div className="private-admin-form-grid">
-                      <label>Card name<input maxLength={60} onChange={(event) => setCardForm((current) => ({ ...current, name: event.target.value }))} required value={cardForm.name} /></label>
-                      <label>Cardholder<input maxLength={80} onChange={(event) => setCardForm((current) => ({ ...current, cardholder: event.target.value }))} required value={cardForm.cardholder} /></label>
-                      <label>Linked account<select onChange={(event) => setCardForm((current) => ({ ...current, accountId: event.target.value }))} required value={cardForm.accountId}>{userData.accounts.map((account) => <option key={account.id} value={account.id}>{account.display_name}</option>)}</select></label>
-                      <label>Card ending<input inputMode="numeric" maxLength={4} onChange={(event) => setCardForm((current) => ({ ...current, suffix: event.target.value.replace(/\D/g, "").slice(0, 4) }))} pattern="[0-9]{4}" required value={cardForm.suffix} /></label>
-                      <label>Network<select onChange={(event) => setCardForm((current) => ({ ...current, network: event.target.value }))} value={cardForm.network}>{cardNetworks.map((network) => <option key={network}>{network}</option>)}</select></label>
-                      <label>Status<select onChange={(event) => setCardForm((current) => ({ ...current, status: event.target.value }))} value={cardForm.status}><option value="active">Active</option><option value="locked">Locked</option></select></label>
-                    </div>
-                    <button className="private-admin-primary" disabled={busy} type="submit">{cardForm.id ? "Save card" : <><Plus size={15} />Add card</>}</button>
-                  </form>
-                  <div className="private-admin-card-list">
-                    {userData.cards.map((card) => {
-                      const account = userData.accounts.find((row) => row.id === card.account_id);
-                      return (
-                        <article className="private-admin-card-row" key={card.id}>
-                          <span className="private-admin-card-icon"><CreditCard size={17} /></span>
-                          <div><b>{card.card_name}</b><small>{card.network} · •••• {card.card_suffix} · {account?.display_name || "Account"} · {card.status}</small></div>
-                          <button aria-label={`Edit ${card.card_name}`} className="private-admin-icon-button" disabled={busy} onClick={() => setCardForm(cardFormValue(card))} type="button"><Pencil size={14} /></button>
-                          <button aria-label={`Delete ${card.card_name}`} className="private-admin-icon-button is-danger" disabled={busy} onClick={() => deleteCard(card)} type="button"><Trash2 size={14} /></button>
-                        </article>
-                      );
-                    })}
-                    {!userData.cards.length && <p className="private-admin-empty">No cards are linked to this Service ID.</p>}
-                  </div>
+                    <p className="private-admin-empty">Feature coming soon.</p>
                   </div>
                 </section>
               </>

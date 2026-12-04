@@ -1,5 +1,6 @@
 import "./globals.css";
 import Script from "next/script";
+import ScrollToTop from "./scroll-to-top";
 
 export const metadata = {
   title: "Orbit — money, made more manageable",
@@ -38,7 +39,10 @@ export default function RootLayout({ children }) {
           rel="stylesheet"
         />
       </head>
-      <body>{children}</body>
+      <body>
+        <ScrollToTop />
+        {children}
+      </body>
     </html>
   );
 }
