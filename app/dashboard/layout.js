@@ -59,6 +59,12 @@ function getAuthDisplayName(authUser) {
   return candidates.find((candidate) => typeof candidate === "string" && candidate.trim())?.trim() || "Service member";
 }
 
+function getDashboardLoadMessage() {
+  return typeof navigator !== "undefined" && !navigator.onLine
+    ? "You're offline. Check your connection to access your account."
+    : "We're unable to access your account right now. Please try again shortly.";
+}
+
 export default function DashboardLayout({ children }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -184,9 +190,7 @@ export default function DashboardLayout({ children }) {
               .order("created_at", { ascending: false }),
           ]);
           const queryError = accountResult.error || transactionResult.error || cardResult.error;
-          if (queryError) {
-            throw new Error(`Could not load dashboard records: ${queryError.message}. Run the financial-data migration in the Supabase SQL Editor if it has not been applied.`);
-          }
+          if (queryError) throw queryError;
 
           const financialData = normalizeFinancialRecords(accountResult.data, transactionResult.data, cardResult.data);
           if (!active || activeUserId !== session.user.id || activeRequestId !== requestId) return;
@@ -198,9 +202,8 @@ export default function DashboardLayout({ children }) {
           setAuthorized(true);
         } catch (error) {
           if (!active || activeUserId !== session.user.id || activeRequestId !== requestId) return;
-          setSessionError(error instanceof Error
-            ? error.message
-            : "Could not load dashboard records. Run the financial-data migration in the Supabase SQL Editor and try again.");
+          console.error("Dashboard account data could not be loaded.", error);
+          setSessionError(getDashboardLoadMessage());
         }
       }
 
@@ -212,7 +215,8 @@ export default function DashboardLayout({ children }) {
     try {
       supabase = getSupabaseClient();
     } catch (error) {
-      setSessionError(error instanceof Error ? error.message : "Supabase authentication is not configured.");
+      console.error("Dashboard sign-in service is unavailable.", error);
+      setSessionError("We're unable to access your account right now. Please try again shortly.");
       return undefined;
     }
 
@@ -223,12 +227,17 @@ export default function DashboardLayout({ children }) {
     supabase.auth.getSession().then(({ data, error }) => {
       if (!active) return;
       if (error) {
-        setSessionError("Could not verify your Supabase session. Sign in again to continue.");
+        console.error("Dashboard sign-in could not be verified.", error);
+        setSessionError("We couldn't verify your sign-in. Please sign in again.");
         return;
       }
       handleAuthSession(data.session);
-    }).catch(() => {
-      if (active) setSessionError("Could not verify your Supabase session. Check your connection and try again.");
+    }).catch((error) => {
+      if (!active) return;
+      console.error("Dashboard sign-in could not be verified.", error);
+      setSessionError(typeof navigator !== "undefined" && !navigator.onLine
+        ? "You're offline. Check your connection and try again."
+        : "We couldn't verify your sign-in right now. Please try again.");
     });
 
     return () => {
