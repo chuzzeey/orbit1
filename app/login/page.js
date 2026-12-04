@@ -234,7 +234,10 @@ export default function LoginPage() {
           </div>
         </div>
       )}
-      <footer className="auth-footer"><a href="/">← Back to Orbit home</a></footer>
+      <footer className="auth-footer">
+        <a href="/">← Back to Orbit home</a>
+        <a href="mailto:identity@orbitbank.com">identity@orbitbank.com</a>
+      </footer>
     </div>
   );
 }

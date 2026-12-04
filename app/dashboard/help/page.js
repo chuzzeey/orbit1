@@ -33,19 +33,19 @@ const helpTopics = [
     href: "/dashboard/transfer",
     icon: ArrowLeftRight,
     title: "Payments",
-    description: "Review the demo flow for transfers and bill payments.",
+    description: "Review transfer options and bill payment steps.",
   },
   {
     href: "/dashboard/receive",
     icon: LockKeyhole,
     title: "Receiving money",
-    description: "Learn why this concept cannot accept real deposits.",
+    description: "Review the available ways to receive funds.",
   },
   {
     href: "/dashboard/transactions",
     icon: ReceiptText,
     title: "Activity & records",
-    description: "Find and review illustrative account activity.",
+    description: "Review recent transactions and account activity.",
   },
 ];
 
@@ -56,7 +56,7 @@ export default function HelpPage() {
         <div>
           <p className="banking-eyebrow">ORBIT SUPPORT</p>
           <h1>Help &amp; support</h1>
-          <p>Find your way around the Orbit banking experience.</p>
+          <p>Find guidance for managing your accounts and activity.</p>
         </div>
       </header>
 
@@ -65,15 +65,8 @@ export default function HelpPage() {
           <span className="help-welcome-icon"><LifeBuoy aria-hidden="true" size={22} strokeWidth={1.8} /></span>
           <p className="banking-eyebrow">HERE TO HELP</p>
           <h2>Support for your Orbit experience</h2>
-          <p>Choose a topic below to explore the right part of your account. Your current browser session stays active as you move around.</p>
+          <p>Browse guidance for your profile, accounts, payments, and recent activity.</p>
         </div>
-        <aside className="help-demo-note">
-          <span><LockKeyhole aria-hidden="true" size={17} /></span>
-          <div>
-            <b>A private demo</b>
-            <p>This is a fictional banking concept. No real accounts, payments, or support desk are connected.</p>
-          </div>
-        </aside>
       </section>
 
       <section className="help-topics-section" aria-labelledby="help-topics-heading">
@@ -98,14 +91,6 @@ export default function HelpPage() {
         </div>
       </section>
 
-      <aside className="help-real-support">
-        <span className="help-real-support-icon"><LockKeyhole aria-hidden="true" size={19} /></span>
-        <div>
-          <p className="banking-eyebrow">FOR YOUR SECURITY</p>
-          <h2>Need help with a real account?</h2>
-          <p>Orbit is not a financial institution and cannot access real accounts. Contact your bank using the official number on your card or statement, and never share your password or verification codes here.</p>
-        </div>
-      </aside>
     </div>
   );
 }

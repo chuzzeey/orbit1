@@ -490,7 +490,6 @@ export default function DashboardLayout({ children }) {
                 <AppIcon name="logout" size={16} />
                 Sign out
               </button>
-              <p className="banking-sidebar-disclosure">Fictional concept · no live banking connection</p>
             </div>
           </aside>
 
@@ -580,6 +579,11 @@ export default function DashboardLayout({ children }) {
               {notice && <div className="banking-notice" role="status"><span>{notice}</span><button aria-label="Dismiss notice" onClick={() => setNotice("")} type="button">×</button></div>}
               {children}
             </main>
+
+            <footer className="banking-footer">
+              <span>Need help?</span>
+              <a href="mailto:identity@orbitbank.com">identity@orbitbank.com</a>
+            </footer>
 
             <nav className="banking-mobile-nav" aria-label="Personal banking">
               {mobileNavigation.map((item) => (

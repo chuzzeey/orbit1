@@ -2330,7 +2330,6 @@ h1, h2, h3 { font-family: var(--font-display); }
   cursor: pointer;
 }
 .banking-signout-button:hover { color: #a44d43; }
-.banking-sidebar-disclosure { margin: 0; padding: 10px 8px 0; border-top: 1px solid #e9ede6; color: #929b93; font-size: 8px; line-height: 1.5; }
 .banking-sidebar-demo {
   display: flex;
   align-items: center;
@@ -2352,7 +2351,7 @@ h1, h2, h3 { font-family: var(--font-display); }
   background: #83a76e;
   box-shadow: 0 0 0 3px #e9f1e3;
 }
-.banking-main { min-width: 0; min-height: 100vh; }
+.banking-main { min-width: 0; min-height: 100vh; display: flex; flex-direction: column; }
 .banking-main.notifications-open .banking-topbar { z-index: 9; }
 .banking-sidebar,.banking-content,.banking-mobile-nav { transition: filter .2s ease; }
 .banking-shell.notifications-open .banking-sidebar,
@@ -2509,7 +2508,10 @@ h1, h2, h3 { font-family: var(--font-display); }
   background: #eef4e8;
   font: 700 12px var(--font-display);
 }
-.banking-content { width: min(1320px,100%); margin: 0 auto; padding: 22px clamp(20px,3vw,42px) 55px; }
+.banking-content { width: min(1320px,100%); flex: 1; margin: 0 auto; padding: 22px clamp(20px,3vw,42px) 55px; }
+.banking-footer { width: min(1320px,100%); display: flex; justify-content: center; gap: 5px; margin: auto auto 0; padding: 15px clamp(20px,3vw,42px) 19px; border-top: 1px solid #e3e8e1; color: #78847b; font-size: 9px; }
+.banking-footer a { color: #4d7048; font-weight: 650; text-decoration: underline; text-underline-offset: 2px; }
+.banking-footer a:hover { color: #304c3c; }
 .banking-notice {
   display: flex;
   align-items: center;
@@ -3567,10 +3569,11 @@ h1, h2, h3 { font-family: var(--font-display); }
 .banking-app[data-theme="dark"] .banking-topbar,
 .banking-app[data-theme="dark"] .banking-profile-link,
 .banking-app[data-theme="dark"] .banking-panel,
-.banking-app[data-theme="dark"] .banking-profile-link,
-.banking-app[data-theme="dark"] .banking-sidebar-disclosure {
+.banking-app[data-theme="dark"] .banking-profile-link {
   border-color: #294938;
 }
+.banking-app[data-theme="dark"] .banking-footer { border-color: #263b2b; color: #9fb5a6; }
+.banking-app[data-theme="dark"] .banking-footer a { color: #b7d895; }
 .banking-app[data-theme="dark"] .banking-sidebar,
 .banking-app[data-theme="dark"] .banking-mobile-nav,
 .banking-app[data-theme="dark"] .banking-topbar {
@@ -3602,7 +3605,6 @@ h1, h2, h3 { font-family: var(--font-display); }
 .banking-app[data-theme="dark"] .banking-nav-label,
 .banking-app[data-theme="dark"] .banking-navigation a,
 .banking-app[data-theme="dark"] .banking-support-link,
-.banking-app[data-theme="dark"] .banking-sidebar-disclosure,
 .banking-app[data-theme="dark"] .banking-profile-link small,
 .banking-app[data-theme="dark"] .banking-welcome-text,
 .banking-app[data-theme="dark"] .banking-page-heading > div > p:last-child,
@@ -5005,16 +5007,13 @@ h1, h2, h3 { font-family: var(--font-display); }
 }
 .help-welcome-panel {
   display: grid;
-  grid-template-columns: minmax(0,1.15fr) minmax(240px,.85fr);
+  grid-template-columns: minmax(0,1fr);
   align-items: center;
-  gap: 24px;
-  padding: 25px;
-  border: 1px solid #e1e9dc;
-  border-radius: 17px;
-  background:
-    radial-gradient(ellipse at 2% 5%,rgba(191,215,166,.2),transparent 40%),
-    linear-gradient(135deg,#f8faf5,#eff4e9);
-  box-shadow: 0 12px 32px rgba(40,59,44,.045);
+  gap: 20px;
+  padding: 23px;
+  border: 1px solid #e1e6de;
+  border-radius: 10px;
+  background: #fffefa;
 }
 .help-welcome-copy {
   display: grid;
@@ -5032,10 +5031,10 @@ h1, h2, h3 { font-family: var(--font-display); }
   height: 44px;
   display: grid;
   place-items: center;
-  border: 1px solid #dce7d4;
-  border-radius: 14px;
-  color: #52754d;
-  background: #e8f0e2;
+  border: 1px solid #e1e6dc;
+  border-radius: 8px;
+  color: #60765a;
+  background: #f3f5f0;
 }
 .help-welcome-copy .banking-eyebrow {
   grid-area: eyebrow;
@@ -5060,41 +5059,6 @@ h1, h2, h3 { font-family: var(--font-display); }
   font-size: 11px;
   line-height: 1.6;
 }
-.help-demo-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 11px;
-  padding: 15px;
-  border: 1px solid #e1e8dc;
-  border-radius: 12px;
-  color: #6f806e;
-  background: rgba(255,255,255,.62);
-}
-.help-demo-note > span,
-.help-real-support-icon {
-  width: 34px;
-  height: 34px;
-  flex: 0 0 34px;
-  display: grid;
-  place-items: center;
-  border-radius: 10px;
-  color: #5e7954;
-  background: #e8f0e2;
-}
-.help-demo-note > div {
-  display: grid;
-  gap: 5px;
-}
-.help-demo-note b {
-  color: #445747;
-  font-size: 11px;
-}
-.help-demo-note p {
-  margin: 0;
-  color: #7d8b7e;
-  font-size: 10px;
-  line-height: 1.5;
-}
 .help-topics-section {
   margin-top: 25px;
 }
@@ -5115,14 +5079,10 @@ h1, h2, h3 { font-family: var(--font-display); }
   letter-spacing: -.35px;
 }
 .help-section-heading > span {
-  padding: 6px 9px;
-  border: 1px solid #e1e8dc;
-  border-radius: 99px;
-  color: #748474;
-  background: #fffefa;
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: .65px;
+  color: #748075;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .4px;
 }
 .help-topic-grid {
   display: grid;
@@ -5131,38 +5091,35 @@ h1, h2, h3 { font-family: var(--font-display); }
 }
 .help-topic-card {
   min-width: 0;
-  min-height: 92px;
+  min-height: 86px;
   display: grid;
-  grid-template-columns: 38px minmax(0,1fr) 17px;
+  grid-template-columns: 32px minmax(0,1fr) 16px;
   align-items: center;
-  gap: 11px;
-  padding: 14px;
-  border: 1px solid #e5ebe2;
-  border-radius: 12px;
+  gap: 12px;
+  padding: 13px 15px;
+  border: 1px solid #e1e6de;
+  border-radius: 8px;
   color: inherit;
   background: #fffefa;
-  box-shadow: 0 5px 16px rgba(40,59,44,.025);
-  transition: transform .16s ease,border-color .16s ease,box-shadow .16s ease,background .16s ease;
+  transition: border-color .16s ease,background .16s ease;
 }
 .help-topic-card:hover {
-  transform: translateY(-2px);
-  border-color: #cfddc7;
-  background: #fcfdf9;
-  box-shadow: 0 10px 24px rgba(40,59,44,.07);
+  border-color: #cbd5c7;
+  background: #fafbf8;
 }
 .help-topic-card:focus-visible {
-  outline: 3px solid rgba(112,144,92,.42);
+  outline: 2px solid rgba(112,144,92,.42);
   outline-offset: 3px;
 }
 .help-topic-icon {
-  width: 38px;
-  height: 38px;
+  width: 32px;
+  height: 32px;
   display: grid;
   place-items: center;
-  border: 1px solid #e1e9dc;
-  border-radius: 11px;
-  color: #5d7952;
-  background: #eff4e9;
+  border: 0;
+  border-radius: 7px;
+  color: #687e62;
+  background: #f3f5f0;
 }
 .help-topic-copy {
   min-width: 0;
@@ -5181,41 +5138,10 @@ h1, h2, h3 { font-family: var(--font-display); }
 }
 .help-topic-arrow {
   color: #97a495;
-  transition: color .16s ease,transform .16s ease;
+  transition: color .16s ease;
 }
 .help-topic-card:hover .help-topic-arrow {
-  transform: translate(2px,-2px);
   color: #5e7e51;
-}
-.help-real-support {
-  display: flex;
-  align-items: flex-start;
-  gap: 13px;
-  margin-top: 16px;
-  padding: 17px 19px;
-  border: 1px solid #e8e7d9;
-  border-radius: 13px;
-  background: #faf9f2;
-}
-.help-real-support-icon {
-  color: #7d7557;
-  background: #f0eedf;
-}
-.help-real-support .banking-eyebrow {
-  margin-bottom: 5px;
-  color: #8b8468;
-}
-.help-real-support h2 {
-  margin: 0;
-  color: #455044;
-  font: 650 14px/1.3 var(--font-display);
-}
-.help-real-support p:last-child {
-  max-width: 900px;
-  margin: 5px 0 0;
-  color: #7f8578;
-  font-size: 10px;
-  line-height: 1.55;
 }
 .banking-app[data-theme="dark"] .banking-support-link.active {
   color: #d3e2bf;
@@ -5226,16 +5152,14 @@ h1, h2, h3 { font-family: var(--font-display); }
 }
 .banking-app[data-theme="dark"] .help-welcome-panel {
   border-color: #294536;
-  background:
-    radial-gradient(ellipse at 2% 5%,rgba(118,157,101,.12),transparent 42%),
-    linear-gradient(135deg,#142c20,#11271b);
-  box-shadow: 0 14px 36px rgba(0,0,0,.17);
+  background: #11271b;
+  box-shadow: none;
 }
 .banking-app[data-theme="dark"] .help-welcome-icon,
-.banking-app[data-theme="dark"] .help-demo-note > span {
+.banking-app[data-theme="dark"] .help-topic-icon {
   border-color: #345240;
   color: #c1d6b1;
-  background: #214331;
+  background: transparent;
 }
 .banking-app[data-theme="dark"] .help-welcome-copy h2 {
   color: #edf4ed;
@@ -5243,39 +5167,26 @@ h1, h2, h3 { font-family: var(--font-display); }
 .banking-app[data-theme="dark"] .help-welcome-copy > p:last-child {
   color: #a0b2a5;
 }
-.banking-app[data-theme="dark"] .help-demo-note {
-  border-color: #345240;
-  color: #b6caa9;
-  background: rgba(24,52,37,.7);
-}
-.banking-app[data-theme="dark"] .help-demo-note b {
-  color: #dce7dd;
-}
-.banking-app[data-theme="dark"] .help-demo-note p {
-  color: #a6b8aa;
-}
 .banking-app[data-theme="dark"] .help-section-heading h2 {
   color: #edf4ed;
 }
 .banking-app[data-theme="dark"] .help-section-heading > span {
-  border-color: #345240;
   color: #a9bcad;
-  background: #142c20;
 }
 .banking-app[data-theme="dark"] .help-topic-card {
   border-color: #294536;
   background: #11271b;
-  box-shadow: 0 8px 20px rgba(0,0,0,.12);
+  box-shadow: none;
 }
 .banking-app[data-theme="dark"] .help-topic-card:hover {
   border-color: #45694d;
   background: #173425;
-  box-shadow: 0 12px 26px rgba(0,0,0,.2);
+  box-shadow: none;
 }
 .banking-app[data-theme="dark"] .help-topic-icon {
-  border-color: #345240;
+  border-color: transparent;
   color: #c1d6b1;
-  background: #214331;
+  background: transparent;
 }
 .banking-app[data-theme="dark"] .help-topic-copy b {
   color: #dce7dd;
@@ -5287,23 +5198,6 @@ h1, h2, h3 { font-family: var(--font-display); }
 .banking-app[data-theme="dark"] .help-topic-card:hover .help-topic-arrow {
   color: #b2c99e;
 }
-.banking-app[data-theme="dark"] .help-real-support {
-  border-color: #4a4937;
-  background: #211f17;
-}
-.banking-app[data-theme="dark"] .help-real-support-icon {
-  color: #d6cb9e;
-  background: #3c3825;
-}
-.banking-app[data-theme="dark"] .help-real-support .banking-eyebrow {
-  color: #b7ad83;
-}
-.banking-app[data-theme="dark"] .help-real-support h2 {
-  color: #e5e8d9;
-}
-.banking-app[data-theme="dark"] .help-real-support p:last-child {
-  color: #b0b4a1;
-}
 @media (max-width: 820px) {
   .help-welcome-panel {
     grid-template-columns: minmax(0,1fr);
@@ -5311,11 +5205,7 @@ h1, h2, h3 { font-family: var(--font-display); }
   }
 }
 @media (max-width: 650px) {
-  .help-welcome-panel {
-    gap: 14px;
-    padding: 18px;
-    border-radius: 14px;
-  }
+  .help-welcome-panel { gap: 14px; padding: 18px; border-radius: 8px; }
   .help-welcome-copy {
     grid-template-columns: 40px minmax(0,1fr);
     column-gap: 11px;
@@ -5323,7 +5213,7 @@ h1, h2, h3 { font-family: var(--font-display); }
   .help-welcome-icon {
     width: 38px;
     height: 38px;
-    border-radius: 12px;
+    border-radius: 8px;
   }
   .help-welcome-copy h2 {
     font-size: 19px;
@@ -5344,10 +5234,6 @@ h1, h2, h3 { font-family: var(--font-display); }
   .help-topic-card {
     min-height: 78px;
     padding: 12px;
-  }
-  .help-real-support {
-    margin-top: 12px;
-    padding: 14px;
   }
 }
 
@@ -5431,8 +5317,7 @@ h1, h2, h3 { font-family: var(--font-display); }
   color: #e2ebe2;
 }
 .banking-app[data-theme="dark"] .banking-profile-link small,
-.banking-app[data-theme="dark"] .banking-sidebar-demo small,
-.banking-app[data-theme="dark"] .banking-sidebar-disclosure {
+.banking-app[data-theme="dark"] .banking-sidebar-demo small {
   color: #91a394;
 }
 .banking-app[data-theme="dark"] .signout-modal {
@@ -5519,19 +5404,16 @@ h1, h2, h3 { font-family: var(--font-display); }
     linear-gradient(150deg,#111a13,#0d150f);
   box-shadow: 0 14px 36px rgba(0,0,0,.16);
 }
-.banking-app[data-theme="dark"] .overview-action-grid a,
-.banking-app[data-theme="dark"] .help-topic-card {
+.banking-app[data-theme="dark"] .overview-action-grid a {
   border-color: #293d2d;
   color: #dce8dd;
   background: linear-gradient(145deg,#142319,#0f1912);
 }
-.banking-app[data-theme="dark"] .overview-action-grid a:hover,
-.banking-app[data-theme="dark"] .help-topic-card:hover {
+.banking-app[data-theme="dark"] .overview-action-grid a:hover {
   border-color: #456447;
   background: linear-gradient(145deg,#1c3522,#14271a);
 }
 .banking-app[data-theme="dark"] .overview-action-icon,
-.banking-app[data-theme="dark"] .help-topic-icon,
 .banking-app[data-theme="dark"] .overview-row-icon {
   border-color: #34543a;
   color: #c6dda9;
@@ -5607,18 +5489,11 @@ h1, h2, h3 { font-family: var(--font-display); }
   background: linear-gradient(145deg,#15291b,#101c14);
 }
 .banking-app[data-theme="dark"] .help-welcome-panel,
-.banking-app[data-theme="dark"] .help-demo-note,
 .banking-app[data-theme="dark"] .help-topic-card {
   border-color: #2b4531;
 }
 .banking-app[data-theme="dark"] .help-welcome-panel {
-  background:
-    radial-gradient(ellipse at 2% 5%,rgba(93,143,67,.16),transparent 42%),
-    linear-gradient(145deg,#14261a,#0d1911);
-}
-.banking-app[data-theme="dark"] .help-real-support {
-  border-color: #3c4630;
-  background: linear-gradient(135deg,#1c2117,#111710);
+  background: #11271b;
 }
 .banking-app[data-theme="dark"] .activity-filters,
 .banking-app[data-theme="dark"] .activity-pagination {
