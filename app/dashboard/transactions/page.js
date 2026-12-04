@@ -3,15 +3,23 @@
 import { useEffect, useMemo, useState } from "react";
 import { AppIcon, TransactionRow } from "../dashboard-components";
 import { useDashboard } from "../dashboard-context";
-import { maskAccountSuffix } from "../dashboard-data";
+import { compareTransactionsChronologically, maskAccountSuffix, spendingCategories } from "../dashboard-data";
 import ScrollReveal from "../../scroll-reveal";
 
 const transactionTypes = ["All types", "Card", "Bills", "Travel", "Transfer", "Income", "Adjustment"];
+const transactionStatuses = ["All statuses", "completed", "pending", "failed", "reversed"];
 
 export default function TransactionsPage() {
   const { transactions, accountData } = useDashboard();
+  const checkingAccountId = accountData.accounts.find((account) => account.id === "checking")?.recordId;
+  const checkingTransactions = useMemo(
+    () => transactions.filter((transaction) => transaction.accountId === checkingAccountId),
+    [transactions, checkingAccountId],
+  );
   const [query, setQuery] = useState("");
   const [type, setType] = useState("All types");
+  const [category, setCategory] = useState("All categories");
+  const [status, setStatus] = useState("All statuses");
   const [direction, setDirection] = useState("all");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -20,24 +28,26 @@ export default function TransactionsPage() {
 
   const filteredTransactions = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
-    return transactions
+    return checkingTransactions
       .filter((transaction) => {
         const matchesQuery = !normalizedQuery
-          || `${transaction.merchant} ${transaction.detail} ${transaction.category}`.toLowerCase().includes(normalizedQuery);
+          || `${transaction.merchant} ${transaction.detail} ${transaction.category} ${transaction.spendingCategory} ${transaction.referenceId}`.toLowerCase().includes(normalizedQuery);
         const matchesType = type === "All types" || transaction.category === type;
+        const matchesCategory = category === "All categories" || transaction.spendingCategory === category;
+        const matchesStatus = status === "All statuses" || transaction.status === status;
         const matchesDirection = direction === "all" || (direction === "incoming" ? transaction.amount > 0 : transaction.amount < 0);
         const matchesStart = !startDate || transaction.date >= startDate;
         const matchesEnd = !endDate || transaction.date <= endDate;
-        return matchesQuery && matchesType && matchesDirection && matchesStart && matchesEnd;
+        return matchesQuery && matchesType && matchesCategory && matchesStatus && matchesDirection && matchesStart && matchesEnd;
       })
       .sort((a, b) => sortOrder === "newest"
-        ? b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)
-        : a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
-  }, [transactions, query, type, direction, startDate, endDate, sortOrder]);
+        ? compareTransactionsChronologically(b, a)
+        : compareTransactionsChronologically(a, b));
+  }, [checkingTransactions, query, type, category, status, direction, startDate, endDate, sortOrder]);
 
   useEffect(() => {
     setPage(1);
-  }, [query, type, direction, startDate, endDate, sortOrder]);
+  }, [query, type, category, status, direction, startDate, endDate, sortOrder]);
 
   const pageSize = 5;
   const pageCount = Math.ceil(filteredTransactions.length / pageSize);
@@ -48,6 +58,8 @@ export default function TransactionsPage() {
   function clearFilters() {
     setQuery("");
     setType("All types");
+    setCategory("All categories");
+    setStatus("All statuses");
     setDirection("all");
     setStartDate("");
     setEndDate("");
@@ -58,9 +70,9 @@ export default function TransactionsPage() {
     <div className="banking-page activity-page">
       <header className="banking-page-heading">
         <div>
-          <p className="banking-eyebrow">ACCOUNT ACTIVITY</p>
+          <p className="banking-eyebrow">Account activity</p>
           <h1>Transactions</h1>
-          <p>Filter account activity by payee, type, direction, or date.</p>
+          <p>Filter by description, reference, category, status, direction, or date.</p>
         </div>
         <span className="activity-count">{filteredTransactions.length} {filteredTransactions.length === 1 ? "transaction" : "transactions"}</span>
       </header>
@@ -68,7 +80,7 @@ export default function TransactionsPage() {
       <section className="banking-panel activity-panel" data-reveal="up">
         <div className="activity-panel-heading" data-reveal="left">
           <div><h2>Everyday checking</h2><p>{maskAccountSuffix(accountData.checkingSuffix)} <span>·</span> Illustrative activity</p></div>
-          <span className="account-status-pill"><i />ACCOUNT ACTIVITY</span>
+          <span className="account-status-pill"><i />Account activity</span>
         </div>
 
         <div className="activity-filters" data-reveal="up" data-reveal-delay="1">
@@ -82,6 +94,27 @@ export default function TransactionsPage() {
             <div className="activity-select-wrap">
               <select onChange={(event) => setType(event.target.value)} value={type}>
                 {transactionTypes.map((option) => <option key={option}>{option}</option>)}
+              </select>
+              <span className="activity-select-chevron"><AppIcon name="chevron" size={14} /></span>
+            </div>
+          </label>
+          <label className="activity-filter-field activity-category-filter">
+            <span>Category</span>
+            <div className="activity-select-wrap">
+              <select onChange={(event) => setCategory(event.target.value)} value={category}>
+                <option>All categories</option>
+                {spendingCategories.map((option) => <option key={option}>{option}</option>)}
+              </select>
+              <span className="activity-select-chevron"><AppIcon name="chevron" size={14} /></span>
+            </div>
+          </label>
+          <label className="activity-filter-field activity-status-filter">
+            <span>Status</span>
+            <div className="activity-select-wrap">
+              <select onChange={(event) => setStatus(event.target.value)} value={status}>
+                {transactionStatuses.map((option) => (
+                  <option key={option} value={option}>{option === "All statuses" ? option : option[0].toUpperCase() + option.slice(1)}</option>
+                ))}
               </select>
               <span className="activity-select-chevron"><AppIcon name="chevron" size={14} /></span>
             </div>
@@ -117,7 +150,7 @@ export default function TransactionsPage() {
         </div>
 
         <div className="activity-table-head" aria-hidden="true" data-reveal="right" data-reveal-delay="2">
-          <span>DESCRIPTION</span><span>DATE</span><span>AMOUNT</span>
+          <span>Description</span><span>Date</span><span>Amount</span>
         </div>
         {filteredTransactions.length ? (
           <>

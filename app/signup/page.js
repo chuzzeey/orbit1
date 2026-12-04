@@ -8,7 +8,7 @@ export default function SignupPage() {
           <span className="brand-mini-mark" aria-hidden="true" />
           <span>orbit</span>
         </Link>
-        <span className="demo-label"><i /> SERVICE ACCESS PORTAL</span>
+        <span className="demo-label"><i /> Service access portal</span>
       </header>
 
       <main className="auth-layout open-account-layout">

@@ -13,7 +13,7 @@ export default function ReceivePage() {
     <div className="banking-page receive-page">
       <header className="banking-page-heading">
         <div>
-          <p className="banking-eyebrow">SERVICE MEMBER BANKING</p>
+          <p className="banking-eyebrow">Service member banking</p>
           <h1>Receive money</h1>
           <p>Personal account information for individual service-member use.</p>
         </div>
@@ -23,7 +23,7 @@ export default function ReceivePage() {
   <div className="receive-layout">
   <section className="banking-panel receive-details-panel" data-reveal="left">
     <span className="receive-icon"><AppIcon name="receive" size={23} /></span>
-    <p className="banking-eyebrow">PERSONAL ACCOUNT REFERENCE</p>
+    <p className="banking-eyebrow">Personal account reference</p>
     <h2>Personal account summary</h2>
     <p className="receive-description">
       This individual account is designated for authorized personal military payroll-related use. It is not available for public deposits, third-party payments, or general payment collection.
@@ -38,8 +38,8 @@ export default function ReceivePage() {
     <div className="receive-pay-source" data-reveal="right" data-reveal-delay="1">
       <span className="receive-pay-source-icon"><AppIcon name="income" size={17} /></span>
       <span>
-        <small>PAY-SOURCE REFERENCE</small>
-        <b>DFAS MIL PAY</b>
+        <small>Pay-source reference</small>
+        <b>DFAS mil pay</b>
       </span>
     </div>
 
@@ -66,7 +66,7 @@ export default function ReceivePage() {
       <span className="receive-info-icon"><AppIcon name="income" size={17} /></span>
       <p>
         <b>Military payroll reference</b>
-        <small>DFAS MIL PAY is identified as the designated payroll reference. No public payment collection is permitted.</small>
+        <small>DFAS mil pay is identified as the designated payroll reference. No public payment collection is permitted.</small>
       </p>
     </div>
 

@@ -60,8 +60,8 @@ export default function Home() {
                 <div className="home-preview-content">
                   <section className="home-preview-total" aria-label="Total across two accounts: 1,252,840 dollars and 65 cents">
                     <div className="home-preview-total-heading">
-                      <span className="home-preview-brand"><span className="brand-mini-mark" /> ORBIT OVERVIEW</span>
-                      <span className="home-preview-unit">USD <i /> 2 ACCOUNTS</span>
+                      <span className="home-preview-brand"><span className="brand-mini-mark" /> Orbit overview</span>
+                      <span className="home-preview-unit">USD <i /> 2 accounts</span>
                     </div>
                     <p>Total across your accounts</p>
                     <div className="home-preview-amount">
@@ -78,7 +78,7 @@ export default function Home() {
 
                   <section className="home-preview-accounts" aria-labelledby="home-preview-accounts-title">
                     <div className="home-preview-section-heading">
-                      <div><p>YOUR ACCOUNTS</p><h2 id="home-preview-accounts-title">Money, in its place</h2></div>
+                      <div><p>Your accounts</p><h2 id="home-preview-accounts-title">Money, in its place</h2></div>
                       <span>All accounts <b aria-hidden="true">›</b></span>
                     </div>
                     <div className="home-preview-account-row">
@@ -95,7 +95,7 @@ export default function Home() {
 
                     <section className="home-preview-shortcuts" aria-labelledby="home-preview-shortcuts-title">
                       <div className="home-preview-section-heading">
-                        <div><p>ORBIT SHORTCUTS</p><h2 id="home-preview-shortcuts-title">Everyday moves</h2></div>
+                        <div><p>Orbit shortcuts</p><h2 id="home-preview-shortcuts-title">Everyday moves</h2></div>
                       </div>
                       <div className="home-preview-shortcut-grid">
                         <span><i className="send"><svg viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13" /></svg></i>Send money</span>
@@ -118,32 +118,32 @@ export default function Home() {
               <span className="home-preview-float-icon notification" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4" /></svg>
               </span>
-              <span className="home-preview-float-copy"><b>PAYDAY CONFIRMED</b><strong>Payday deposit</strong><small>Deposit received · +$1,240</small></span>
+              <span className="home-preview-float-copy"><b>Payday confirmed</b><strong>Payday deposit</strong><small>Deposit received · +$1,240</small></span>
               <span className="home-preview-float-check" aria-hidden="true">✓</span>
             </div>
             <div className="home-preview-float home-preview-transaction-float" aria-label="Recent card purchase at Base Commissary for 214 dollars and 68 cents">
               <span className="home-preview-float-icon transaction" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><path d="M4 8h16l-1 12H5L4 8Zm4 0a4 4 0 0 1 8 0M8 12h.01M16 12h.01" /></svg>
               </span>
-              <span className="home-preview-float-copy"><b>LATEST ACTIVITY</b><strong>Base Commissary</strong><small>Card purchase · −$214.68</small></span>
+              <span className="home-preview-float-copy"><b>Latest activity</b><strong>Base Commissary</strong><small>Card purchase · −$214.68</small></span>
             </div>
             <div className="home-preview-float home-preview-balance-float" aria-label="Available balance: 2,840 dollars and 65 cents, up 4.8 percent this month">
               <span className="home-preview-float-icon balance" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18m-14 5h4" /></svg>
               </span>
-              <span className="home-preview-float-copy"><b>AVAILABLE BALANCE</b><strong>$2,840.65</strong><small><i>↗ 4.8%</i> this month</small></span>
+              <span className="home-preview-float-copy"><b>Available balance</b><strong>$2,840.65</strong><small><i>↗ 4.8%</i> this month</small></span>
             </div>
             <div className="home-preview-float home-preview-savings-float" aria-label="Savings goal: A little getaway, 82 percent complete">
               <span className="home-preview-float-icon savings" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h16m-12-4 4-4 3 3 5-6" /></svg>
               </span>
-              <span className="home-preview-float-copy"><b>SAVINGS OBJECTIVE</b><strong>A little getaway</strong><small>82% complete · +$250 this month</small></span>
+              <span className="home-preview-float-copy"><b>Savings objective</b><strong>A little getaway</strong><small>82% complete · +$250 this month</small></span>
             </div>
             <div className="home-preview-float home-preview-receive-float" aria-label="Receive money: Direct deposit ready for account ending 2048">
               <span className="home-preview-float-icon receive" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><path d="M12 3v18m-7-7 7 7 7-7" /></svg>
               </span>
-              <span className="home-preview-float-copy"><b>RECEIVE MONEY</b><strong>Direct deposit ready</strong><small>Checking · •••• 2048</small></span>
+              <span className="home-preview-float-copy"><b>Receive money</b><strong>Direct deposit ready</strong><small>Checking · •••• 2048</small></span>
             </div>
           </div>
           </div>
@@ -216,7 +216,7 @@ export default function Home() {
               <div className="feature-art savings-art" aria-hidden="true" data-reveal="scale" data-reveal-delay="1">
                 <div className="money-panel savings-panel">
                   <div className="panel-heading">
-                    <div className="goal-label"><span className="panel-label">SAVINGS OBJECTIVE</span></div>
+                    <div className="goal-label"><span className="panel-label">Savings objective</span></div>
                     <span className="goal-menu">•••</span>
                   </div>
                   <div className="goal-name">A little getaway</div>
@@ -241,7 +241,7 @@ export default function Home() {
               <div className="feature-art planning-art" aria-hidden="true" data-reveal="scale" data-reveal-delay="2">
                 <div className="money-panel plan-panel">
                   <div className="panel-heading">
-                    <div><span className="panel-label">MONTHLY PLAN</span><strong className="plan-total">$4,560</strong></div>
+                    <div><span className="panel-label">Monthly plan</span><strong className="plan-total">$4,560</strong></div>
                     <span className="panel-pill plan-pill">On track</span>
                   </div>
                   <div className="plan-summary"><span>Take-home income</span><b>This month</b></div>
@@ -377,7 +377,7 @@ export default function Home() {
           <aside className="footer-location" data-reveal="scale" data-reveal-delay="2">
             <div className="footer-location-heading">
               <span className="footer-pin" aria-hidden="true">⌖</span>
-              <div><span className="footer-label">LOCATIONS</span><h2>Branches &amp; ATMs</h2></div>
+              <div><span className="footer-label">Locations</span><h2>Branches &amp; ATMs</h2></div>
             </div>
             <p>Branch addresses, hours, and map details are not available.</p>
             <div className="footer-map" aria-hidden="true">

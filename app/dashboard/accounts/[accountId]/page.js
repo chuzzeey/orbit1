@@ -89,7 +89,7 @@ export default function AccountDetailPage() {
     <div className="banking-page account-detail-page">
       <header className="banking-page-heading">
         <div>
-          <p className="banking-eyebrow"><Link href="/dashboard/accounts">ACCOUNTS</Link> / {account.type.toUpperCase()}</p>
+          <p className="banking-eyebrow"><Link href="/dashboard/accounts">Accounts</Link> / {account.type}</p>
           <h1>{account.name}</h1>
           <p>{account.type} account · {account.currency}</p>
         </div>
@@ -98,7 +98,7 @@ export default function AccountDetailPage() {
 
       <section className={`account-detail-balance ${isChecking ? "checking-detail" : "savings-detail"}`}>
         <div>
-          <span>AVAILABLE BALANCE</span>
+          <span>Available balance</span>
           <strong><MoneyAmount amountCents={currentBalanceCents} /></strong>
           <small>Account number {maskAccountSuffix(account.suffix)}</small>
         </div>
@@ -108,7 +108,7 @@ export default function AccountDetailPage() {
       <div className="account-detail-columns">
         <section className="banking-panel account-detail-activity">
           <div className="banking-panel-heading">
-            <div><p className="banking-eyebrow">ACCOUNT ACTIVITY</p><h2>{isChecking ? "Recent transactions" : "Related activity"}</h2></div>
+            <div><p className="banking-eyebrow">Account activity</p><h2>{isChecking ? "Recent transactions" : "Related activity"}</h2></div>
             <Link href="/dashboard/transactions">Full history <AppIcon name="chevron" size={14} /></Link>
           </div>
           {accountTransactions.length ? (
@@ -124,7 +124,7 @@ export default function AccountDetailPage() {
         </section>
 
         <section className="banking-panel account-detail-information">
-          <div className="banking-panel-heading"><div><p className="banking-eyebrow">ACCOUNT INFORMATION</p><h2>Details</h2></div></div>
+          <div className="banking-panel-heading"><div><p className="banking-eyebrow">Account information</p><h2>Details</h2></div></div>
           <dl>
             <CopyableDetailRow copiedField={copiedField} field="account-holder" label="Account holder" onCopy={copyAccountDetail} value={user} />
             <CopyableDetailRow copiedField={copiedField} field="bank-name" label="Bank name" onCopy={copyAccountDetail} value="Orbit Armed Forces Bank" />
@@ -144,7 +144,7 @@ export default function AccountDetailPage() {
                 </button>
               </dd>
             </div>
-            <CopyableDetailRow copiedField={copiedField} field="pay-source" label="Pay-source reference" onCopy={copyAccountDetail} value="DFAS MIL PAY · illustrative only" />
+            <CopyableDetailRow copiedField={copiedField} field="pay-source" label="Pay-source reference" onCopy={copyAccountDetail} value="DFAS mil pay · illustrative only" />
             <CopyableDetailRow copiedField={copiedField} field="account-type" label="Account type" onCopy={copyAccountDetail} value={account.type} />
             <div>
               <dt>Rank</dt>

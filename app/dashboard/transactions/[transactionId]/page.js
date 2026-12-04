@@ -6,7 +6,7 @@ import { ArrowLeft, Check, Clock3, Download, RotateCcw, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { MoneyAmount } from "../../dashboard-components";
 import { useDashboard } from "../../dashboard-context";
-import { getTransactionDisplayDetail, getTransactionDisplayMerchant, maskAccountSuffix, toMinorUnits } from "../../dashboard-data";
+import { formatSentenceCase, getTransactionDisplayDetail, getTransactionDisplayMerchant, maskAccountSuffix, toMinorUnits } from "../../dashboard-data";
 
 const receiptStatus = {
   completed: { label: "Completed", Icon: Check },
@@ -52,7 +52,7 @@ function getReceiptRows(transaction, account, user, amountCents) {
   } else if (transaction.category === "Bills") {
     rows.push(
       { label: "Customer name", value: user },
-      { label: "Biller name", value: transaction.merchant },
+      { label: "Biller name", value: merchant },
       { label: "Bill category", value: transaction.category },
       { label: "Payment amount", value: amountValue },
       ...(transaction.amount < 0 ? [{ label: "Total amount debited", value: amountValue }] : []),
@@ -62,14 +62,14 @@ function getReceiptRows(transaction, account, user, amountCents) {
       { label: "Recipient account holder", value: user },
       { label: "Recipient account", value: accountName },
       { label: "Recipient account number", value: accountNumber },
-      { label: "Sender name", value: transaction.merchant },
+      { label: "Sender name", value: merchant },
       { label: "Amount received", value: amountValue },
     );
   } else if (transaction.category === "Travel") {
     rows.push(
       { label: "Account holder", value: user },
       { label: "Payment account", value: accountName },
-      { label: "Travel provider", value: transaction.merchant.replace(/^Trip booking\s*·\s*/i, "") },
+      { label: "Travel provider", value: merchant.replace(/^Trip booking\s*·\s*/i, "") },
       { label: "Amount paid", value: amountValue },
       ...(transaction.amount < 0 ? [{ label: "Total amount debited", value: amountValue }] : []),
     );
@@ -77,7 +77,7 @@ function getReceiptRows(transaction, account, user, amountCents) {
     rows.push(
       { label: "Cardholder", value: user },
       { label: "Account", value: accountName },
-      { label: "Merchant", value: transaction.merchant },
+      { label: "Merchant", value: merchant },
       { label: transaction.amount < 0 ? "Amount paid" : "Amount received", value: amountValue },
       ...(transaction.amount < 0 ? [{ label: "Total amount debited", value: amountValue }] : []),
     );
@@ -96,6 +96,11 @@ function getReceiptRows(transaction, account, user, amountCents) {
     { label: "Transaction date", value: formatReceiptDate(transaction.date) },
     { label: "Transaction time", value: transaction.time },
     { label: "Transaction status", value: receiptStatus[transaction.status].label },
+    { label: "Spending category", value: transaction.spendingCategory },
+    { label: "Currency", value: account?.currency || "USD" },
+    ...(Number.isSafeInteger(transaction.balanceAfterCents) && transaction.balanceAfterCents >= 0
+      ? [{ label: "Available balance after transaction", value: <MoneyAmount amountCents={transaction.balanceAfterCents} /> }]
+      : []),
   );
 
   const narration = getTransactionDisplayDetail(transaction).trim();
@@ -122,7 +127,7 @@ export default function TransactionDetailPage() {
   }
 
   const isIncoming = transaction.amount > 0;
-  const amountCents = toMinorUnits(Math.abs(transaction.amount));
+  const amountCents = transaction.amountCents ?? toMinorUnits(Math.abs(transaction.amount));
   const status = receiptStatus[transaction.status];
   const StatusIcon = status.Icon;
   const account = accountData.accounts.find((item) => item.recordId === transaction.accountId);
@@ -158,19 +163,18 @@ export default function TransactionDetailPage() {
     <main className="banking-page transaction-detail-page">
       <div className="transaction-receipt-stage">
         <article aria-labelledby="transaction-receipt-title" className="transaction-receipt" ref={receiptRef}>
-          <div className="transaction-receipt-demo-banner">ORBIT DEMO RECORD · NOT A REAL PAYMENT CONFIRMATION</div>
           <header className="transaction-receipt-brand">
             <div className="transaction-receipt-wordmark">
               <span aria-hidden="true" className="brand-mini-mark" />
               <strong>orbit</strong>
             </div>
-            <span>ACCOUNT ACTIVITY RECEIPT</span>
+            <span>Account activity receipt</span>
           </header>
 
           <div className="transaction-receipt-divider" />
           <div className="transaction-receipt-heading">
             <div>
-              <p>{transaction.category.toUpperCase()}</p>
+              <p>{formatSentenceCase(transaction.category)}</p>
               <h1 id="transaction-receipt-title">{title}</h1>
             </div>
             <div className={`transaction-receipt-status is-${transaction.status}`}>
@@ -180,7 +184,7 @@ export default function TransactionDetailPage() {
           </div>
 
           <div className={`transaction-receipt-amount ${isIncoming ? "is-incoming" : "is-outgoing"}`}>
-            <span>{isIncoming ? "AMOUNT RECEIVED" : "AMOUNT"}</span>
+            <span>{isIncoming ? "Amount received" : "Amount"}</span>
             <strong>{isIncoming ? "+" : "−"}<MoneyAmount amountCents={amountCents} /></strong>
           </div>
 
@@ -193,11 +197,6 @@ export default function TransactionDetailPage() {
             ))}
           </dl>
 
-          <footer className="transaction-receipt-footer">
-            <div className="transaction-receipt-divider" />
-            <p>Orbit demo record. This simulated activity is for demonstration only. It is not proof of a real payment, transfer, settlement, or bank statement.</p>
-            <span>{transaction.referenceId}</span>
-          </footer>
         </article>
 
         <nav aria-label="Receipt actions" className="transaction-receipt-actions">

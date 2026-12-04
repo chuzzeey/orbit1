@@ -36,7 +36,7 @@ export default function ConvertPage() {
     <div className="banking-page convert-page">
       <header className="banking-page-heading">
         <div>
-          <p className="banking-eyebrow">CURRENCY TOOLS</p>
+          <p className="banking-eyebrow">Currency tools</p>
           <h1>Convert currency</h1>
           <p>Estimate an exchange between currencies.</p>
         </div>
@@ -47,7 +47,7 @@ export default function ConvertPage() {
           <div className="convert-panel-heading">
             <span className="convert-panel-icon"><CircleDollarSign aria-hidden="true" size={21} /></span>
             <div>
-              <p className="banking-eyebrow">CONVERSION ESTIMATE</p>
+              <p className="banking-eyebrow">Conversion estimate</p>
               <h2>Choose your currencies</h2>
             </div>
           </div>
@@ -109,7 +109,7 @@ export default function ConvertPage() {
 
         <aside className="convert-summary-panel">
           <span className="convert-summary-orbit" aria-hidden="true" />
-          <p className="banking-eyebrow">ESTIMATED RATE</p>
+          <p className="banking-eyebrow">Estimated rate</p>
           <strong>{rate.toFixed(4)} <span>{toCurrency}</span></strong>
           <p>For every 1 {fromCurrency}</p>
           <div className="convert-demo-note">

@@ -1,0 +1,460 @@
+create or replace function public.replace_orbit_demo_aug2025_nov2026()
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user_id uuid;
+  v_match_count integer;
+  v_checking public.orbit_accounts%rowtype;
+  v_savings public.orbit_accounts%rowtype;
+  v_old_checking_count integer;
+  v_old_savings_count integer;
+  v_checking_count integer;
+  v_savings_count integer;
+  v_checking_credits_cents bigint;
+  v_checking_debits_cents bigint;
+  v_savings_credits_cents bigint;
+  v_savings_debits_cents bigint;
+  v_checking_opening_cents bigint := 426753;
+  v_savings_opening_cents bigint := 135976;
+  v_checking_closing_cents bigint;
+  v_savings_closing_cents bigint;
+  v_updated_checking_cents bigint;
+  v_updated_savings_cents bigint;
+  v_total_count integer;
+  v_reference_count integer;
+  v_noncompleted_count integer;
+  v_payroll_count integer;
+  v_payroll_month_count integer;
+  v_min_date date;
+  v_max_date date;
+  v_month_index integer;
+  v_month date;
+  v_month_end date;
+  v_month_days integer;
+  v_parent_day integer;
+  v_family_day integer;
+  v_household_support_cents bigint;
+  v_parent_support_cents bigint;
+  v_family_support_cents bigint;
+  v_first_grocery_cents bigint;
+  v_second_grocery_cents bigint;
+  v_personal_purchase_cents bigint;
+  v_other_expense_cents bigint;
+  v_family_merchant text;
+  v_family_detail text;
+  v_last_purchase_cents bigint;
+  v_savings_transfer_cents bigint;
+  v_travel_reimbursement_cents bigint := 23500;
+  v_refund_cents bigint := 5425;
+  v_transfer_amounts bigint[] := array[
+    450000, 465000, 480000, 495000,
+    510000, 525000, 470000, 485000,
+    500000, 515000, 460000, 475000,
+    490000, 505000, 520000, 531537
+  ];
+  v_household_support_amounts bigint[] := array[
+    105000, 98000, 112000, 100000,
+    108000, 95000, 115000, 102500,
+    110000, 99000, 107000, 96000,
+    113000, 101000, 109000, 100000
+  ];
+  v_parent_support_amounts bigint[] := array[
+    32500, 36000, 30000, 35000,
+    33000, 39000, 27500, 34000,
+    31500, 37500, 32000, 38500,
+    29000, 35500, 31500, 35000
+  ];
+  v_family_support_amounts bigint[] := array[
+    20000, 23500, 15500, 22500,
+    16500, 23500, 15000, 21000,
+    16000, 21000, 18500, 23000,
+    15500, 21000, 17000, 22500
+  ];
+  v_first_grocery_amounts bigint[] := array[
+    24500, 26150, 23125, 27800,
+    25040, 22850, 26975, 24000,
+    25780, 27425, 23620, 26340,
+    24900, 28250, 22550, 26715
+  ];
+  v_second_grocery_amounts bigint[] := array[
+    13500, 14720, 12900, 13950,
+    13250, 15400, 12580, 14400,
+    13640, 12750, 15100, 13080,
+    14250, 12350, 14900, 13480
+  ];
+  v_personal_purchase_amounts bigint[] := array[
+    8000, 8750, 7500, 9300,
+    8200, 7100, 8900, 7850,
+    8400, 9200, 7600, 8650,
+    7950, 9550, 7350, 8704
+  ];
+begin
+  perform public.require_orbit_admin();
+
+  select count(*)
+    into v_match_count
+    from auth.users as auth_user
+    where lower(coalesce(
+      nullif(btrim(auth_user.raw_user_meta_data ->> 'service_id'), ''),
+      split_part(auth_user.email, '@', 1)
+    )) = 'bb-0436'
+      and (
+        auth_user.email ilike '%@service-id.orbit.invalid'
+        or nullif(btrim(auth_user.raw_user_meta_data ->> 'service_id'), '') is not null
+      );
+
+  if v_match_count <> 1 then
+    raise exception 'Expected exactly one existing account for Service ID BB-0436; found %.', v_match_count
+      using errcode = 'P0002';
+  end if;
+
+  select auth_user.id
+    into v_user_id
+    from auth.users as auth_user
+    where lower(coalesce(
+      nullif(btrim(auth_user.raw_user_meta_data ->> 'service_id'), ''),
+      split_part(auth_user.email, '@', 1)
+    )) = 'bb-0436'
+      and (
+        auth_user.email ilike '%@service-id.orbit.invalid'
+        or nullif(btrim(auth_user.raw_user_meta_data ->> 'service_id'), '') is not null
+      );
+
+  select *
+    into v_checking
+    from public.orbit_accounts
+    where user_id = v_user_id and account_type = 'checking'
+    for update;
+
+  if not found then
+    raise exception 'The checking account for Service ID BB-0436 was not found.'
+      using errcode = 'P0002';
+  end if;
+
+  select *
+    into v_savings
+    from public.orbit_accounts
+    where user_id = v_user_id and account_type = 'savings'
+    for update;
+
+  if not found then
+    raise exception 'The savings account for Service ID BB-0436 was not found.'
+      using errcode = 'P0002';
+  end if;
+
+  if not (
+    (v_checking.balance_cents = v_checking_opening_cents
+      and v_savings.balance_cents = v_savings_opening_cents)
+    or (v_checking.balance_cents = 3421387
+      and v_savings.balance_cents = 8012513)
+  ) then
+    raise exception 'The demo account balances changed since the history was prepared. Refresh the admin dashboard and review the current balances before retrying.'
+      using errcode = '40001';
+  end if;
+
+  drop table if exists pg_temp.orbit_aug2025_nov2026_seed;
+  create temporary table orbit_aug2025_nov2026_seed (
+    sequence_number bigint generated by default as identity primary key,
+    account_id uuid not null,
+    transaction_date date not null,
+    transaction_time text not null,
+    merchant text not null,
+    detail text not null,
+    category text not null,
+    spending_category text not null,
+    amount_cents bigint not null check (amount_cents <> 0)
+  ) on commit drop;
+
+  for v_month_index in 0..15 loop
+    v_month := (date '2025-08-01' + pg_catalog.make_interval(months => v_month_index))::date;
+    v_month_end := (v_month + interval '1 month' - interval '1 day')::date;
+    v_month_days := extract(day from v_month_end)::integer;
+    v_savings_transfer_cents := v_transfer_amounts[v_month_index + 1];
+    v_household_support_cents := v_household_support_amounts[v_month_index + 1];
+    v_parent_support_cents := v_parent_support_amounts[v_month_index + 1];
+    v_family_support_cents := v_family_support_amounts[v_month_index + 1];
+    v_first_grocery_cents := v_first_grocery_amounts[v_month_index + 1];
+    v_second_grocery_cents := v_second_grocery_amounts[v_month_index + 1];
+    v_personal_purchase_cents := v_personal_purchase_amounts[v_month_index + 1];
+    v_other_expense_cents := 62000 - v_first_grocery_cents
+      - v_second_grocery_cents - v_personal_purchase_cents
+      + case when v_month_index = 15 then 704 else 0 end;
+    v_last_purchase_cents := v_personal_purchase_cents;
+    v_parent_day := 12 + (v_month_index % 2);
+    v_family_day := 26 + (v_month_index % 2);
+    v_family_merchant := case v_month_index
+      when 5 then 'FAMILY EMERGENCY SUPPORT'
+      when 11 then 'CHILD SCHOOL EXPENSES'
+      when 14 then 'FAMILY MEDICAL ASSISTANCE'
+      else 'FAMILY MAINTENANCE TRANSFER'
+    end;
+    v_family_detail := case v_month_index
+      when 5 then 'Unexpected family expense · Family Support'
+      when 11 then 'School supplies and term costs · Family Support'
+      when 14 then 'Family medical assistance · Family Support'
+      else 'Additional family maintenance · Family Support'
+    end;
+
+    insert into pg_temp.orbit_aug2025_nov2026_seed (
+      account_id, transaction_date, transaction_time, merchant, detail,
+      category, spending_category, amount_cents
+    )
+    values
+      (v_checking.id, v_month, '08:16 AM', 'SIMULATED MILITARY PAYROLL DEPOSIT', 'Recurring monthly service pay · simulated', 'Income', 'Other', 720000),
+      (v_checking.id, v_month + 1, '07:35 AM', 'HOUSEHOLD UTILITY CONTRIBUTION', 'Monthly household utility contribution', 'Bills', 'Other', -42500),
+      (v_checking.id, v_month + 2, '08:04 AM', 'MONTHLY HOUSING ALLOWANCE', 'Monthly housing allowance · simulated', 'Income', 'Other', 140000),
+      (v_checking.id, v_month + 3, '09:42 AM', 'FAMILY SUPPORT TRANSFER', 'Monthly household support · Family Support', 'Transfer', 'Family support', -v_household_support_cents),
+      (v_checking.id, v_month + 4, '08:12 AM', 'MONTHLY MEAL ALLOWANCE', 'Monthly meal allowance · simulated', 'Income', 'Other', 32000),
+      (v_checking.id, v_month + 5, '05:48 PM', 'COMMUNITY GROCERY MARKET', 'Groceries and pantry staples', 'Card', 'Food & feeding', -v_first_grocery_cents),
+      (v_checking.id, v_month + 7, '12:26 PM', 'BASE DINING FACILITY', 'Lunch meal and refreshments', 'Card', 'Food & feeding', -7500),
+      (v_checking.id, v_month + 9, '08:03 AM', 'OVERSEAS SERVICE ALLOWANCE', 'Overseas assignment allowance · simulated', 'Income', 'Other', 90000),
+      (v_checking.id, v_month + 10, '09:11 AM', 'MOBILE SERVICE PAYMENT', 'Monthly mobile phone subscription', 'Bills', 'Communication', -7800),
+      (v_checking.id, v_month + v_parent_day - 1, '10:34 AM', 'PARENTS MONTHLY SUPPORT', 'Monthly support for parents · Family Support', 'Transfer', 'Family support', -v_parent_support_cents),
+      (v_checking.id, v_month + 13, '08:50 AM', 'OVERSEAS DATA RENEWAL', 'Monthly mobile data package', 'Bills', 'Communication', -3600),
+      (v_checking.id, v_month + 15, '04:38 PM', 'BASE COMMISSARY', 'Mid-month grocery run', 'Card', 'Food & feeding', -v_second_grocery_cents),
+      (v_checking.id, v_month + 16, '02:17 PM', 'WATER AND REFRESHMENTS', 'Drinking water and refreshments', 'Card', 'Food & feeding', -4000);
+
+    if v_month_index in (2, 6, 10, 14) then
+      insert into pg_temp.orbit_aug2025_nov2026_seed (
+        account_id, transaction_date, transaction_time, merchant, detail,
+        category, spending_category, amount_cents
+      )
+      values (
+        v_checking.id, v_month + 17, '08:15 AM', 'TRAVEL EXPENSE REIMBURSEMENT',
+        'Approved travel expense reimbursement · simulated', 'Income', 'Other',
+        v_travel_reimbursement_cents
+      );
+    end if;
+
+    insert into pg_temp.orbit_aug2025_nov2026_seed (
+      account_id, transaction_date, transaction_time, merchant, detail,
+      category, spending_category, amount_cents
+    )
+    values
+      (v_checking.id, v_month + 17, '09:12 AM', 'MOBILE DATA ADD-ON', 'Additional data renewal for the month', 'Bills', 'Communication', -2000),
+      (v_checking.id, v_month + 19, '06:24 PM', 'INSTALLATION SHUTTLE', 'Local transportation and shuttle fare', 'Travel', 'Transportation', -9500),
+      (v_checking.id, v_month + 21, '03:08 PM', 'EXCHANGE PERSONAL CARE', 'Toiletries and personal care supplies', 'Card', 'Personal expenses', -8500),
+      (v_checking.id, v_month + 23, '10:41 AM', 'BASE PHARMACY', 'Prescription and basic medical supplies', 'Card', 'Healthcare', -4500);
+
+    if v_month_index in (4, 9, 14) then
+      insert into pg_temp.orbit_aug2025_nov2026_seed (
+        account_id, transaction_date, transaction_time, merchant, detail,
+        category, spending_category, amount_cents
+      )
+      values (
+        v_checking.id, v_month + 24, '12:26 PM', 'MERCHANT REFUND',
+        'Returned personal purchase · card refund', 'Card', 'Other', v_refund_cents
+      );
+    end if;
+
+    insert into pg_temp.orbit_aug2025_nov2026_seed (
+      account_id, transaction_date, transaction_time, merchant, detail,
+      category, spending_category, amount_cents
+    )
+    values
+      (v_checking.id, v_month + v_family_day - 1, '09:05 AM', v_family_merchant, v_family_detail, 'Transfer', 'Family support', -v_family_support_cents),
+      (v_checking.id, v_month + 27, '09:28 AM', 'PERSONAL SAVINGS TRANSFER', 'Monthly transfer to Orbit savings · simulated', 'Transfer', 'Savings', -v_savings_transfer_cents),
+      (v_savings.id, v_month + 27, '09:28 AM', 'TRANSFER FROM EVERYDAY CHECKING', 'Monthly savings contribution · internal transfer', 'Transfer', 'Savings', v_savings_transfer_cents),
+      (v_checking.id, v_month + least(29, v_month_days) - 1, '01:15 PM', 'PERSONAL AND HOUSEHOLD PURCHASES', 'Household essentials and local personal expenses', 'Card', 'Other', -v_other_expense_cents),
+      (v_checking.id, v_month_end, '04:32 PM', 'EXCHANGE PERSONAL STORE', 'Personal items and end-of-month supplies', 'Card', 'Personal expenses', -v_last_purchase_cents);
+  end loop;
+
+  select
+    count(*) filter (where account_id = v_checking.id),
+    count(*) filter (where account_id = v_savings.id),
+    coalesce(sum(amount_cents) filter (where account_id = v_checking.id and amount_cents > 0), 0),
+    coalesce(sum(-amount_cents) filter (where account_id = v_checking.id and amount_cents < 0), 0),
+    coalesce(sum(amount_cents) filter (where account_id = v_savings.id and amount_cents > 0), 0),
+    coalesce(sum(-amount_cents) filter (where account_id = v_savings.id and amount_cents < 0), 0)
+    into v_checking_count, v_savings_count,
+         v_checking_credits_cents, v_checking_debits_cents,
+         v_savings_credits_cents, v_savings_debits_cents
+    from pg_temp.orbit_aug2025_nov2026_seed;
+
+  v_checking_closing_cents := v_checking_opening_cents
+    + v_checking_credits_cents - v_checking_debits_cents;
+  v_savings_closing_cents := v_savings_opening_cents
+    + v_savings_credits_cents - v_savings_debits_cents;
+
+  if v_checking_count <> 343
+    or v_savings_count <> 16
+    or v_checking_credits_cents <> 15822275
+    or v_checking_debits_cents <> 12827641
+    or v_savings_credits_cents <> 7876537
+    or v_savings_debits_cents <> 0
+    or v_checking_closing_cents <> 3421387
+    or v_savings_closing_cents <> 8012513 then
+    raise exception 'The generated history did not match the expected transaction totals and balances.'
+      using errcode = '23514';
+  end if;
+
+  if exists (
+    select 1
+      from (
+        select
+          case seed.account_id
+            when v_checking.id then v_checking_opening_cents
+            when v_savings.id then v_savings_opening_cents
+          end + sum(seed.amount_cents) over (
+            partition by seed.account_id order by seed.sequence_number
+          ) as running_balance_cents
+          from pg_temp.orbit_aug2025_nov2026_seed as seed
+      ) as running_balances
+      where running_balance_cents < 0
+  ) then
+    raise exception 'The generated history would produce a negative running balance.'
+      using errcode = '23514';
+  end if;
+
+  select
+    count(*) filter (where account_id = v_checking.id),
+    count(*) filter (where account_id = v_savings.id)
+    into v_old_checking_count, v_old_savings_count
+    from public.orbit_transactions
+    where user_id = v_user_id and account_id in (v_checking.id, v_savings.id);
+
+  delete from public.orbit_transactions
+    where user_id = v_user_id and account_id in (v_checking.id, v_savings.id);
+
+  insert into public.orbit_transactions (
+    user_id, account_id, merchant, detail, category, spending_category,
+    transaction_date, transaction_time, amount_cents, status
+  )
+  select
+    v_user_id, seed.account_id, seed.merchant, seed.detail, seed.category,
+    seed.spending_category, seed.transaction_date, seed.transaction_time,
+    seed.amount_cents, 'completed'
+    from pg_temp.orbit_aug2025_nov2026_seed as seed
+    order by seed.sequence_number;
+
+  update public.orbit_accounts
+    set balance_cents = case
+      when id = v_checking.id then v_checking_closing_cents
+      when id = v_savings.id then v_savings_closing_cents
+      else balance_cents
+    end
+    where user_id = v_user_id and id in (v_checking.id, v_savings.id);
+
+  select balance_cents
+    into v_updated_checking_cents
+    from public.orbit_accounts
+    where id = v_checking.id and user_id = v_user_id;
+
+  select balance_cents
+    into v_updated_savings_cents
+    from public.orbit_accounts
+    where id = v_savings.id and user_id = v_user_id;
+
+  select
+    count(*),
+    min(transaction_date),
+    max(transaction_date),
+    coalesce(sum(amount_cents) filter (where amount_cents > 0), 0),
+    coalesce(sum(-amount_cents) filter (where amount_cents < 0), 0),
+    count(distinct reference_id),
+    count(*) filter (where status <> 'completed')
+    into v_checking_count, v_min_date, v_max_date,
+         v_checking_credits_cents, v_checking_debits_cents,
+         v_reference_count, v_noncompleted_count
+    from public.orbit_transactions
+    where user_id = v_user_id and account_id = v_checking.id;
+
+  if v_checking_count <> 343
+    or v_min_date <> date '2025-08-01'
+    or v_max_date <> date '2026-11-30'
+    or v_checking_credits_cents <> 15822275
+    or v_checking_debits_cents <> 12827641
+    or v_reference_count <> v_checking_count
+    or v_noncompleted_count <> 0
+    or exists (
+      select 1
+        from public.orbit_transactions
+        where user_id = v_user_id
+          and account_id = v_checking.id
+          and (transaction_date < date '2025-08-01' or transaction_date > date '2026-11-30')
+    )
+    or v_updated_checking_cents <> v_checking_closing_cents then
+    raise exception 'The checking history failed post-insert verification.'
+      using errcode = '23514';
+  end if;
+
+  select
+    count(*),
+    min(transaction_date),
+    max(transaction_date),
+    coalesce(sum(amount_cents) filter (where amount_cents > 0), 0),
+    coalesce(sum(-amount_cents) filter (where amount_cents < 0), 0),
+    count(distinct reference_id),
+    count(*) filter (where status <> 'completed')
+    into v_savings_count, v_min_date, v_max_date,
+         v_savings_credits_cents, v_savings_debits_cents,
+         v_reference_count, v_noncompleted_count
+    from public.orbit_transactions
+    where user_id = v_user_id and account_id = v_savings.id;
+
+  if v_savings_count <> 16
+    or v_min_date <> date '2025-08-28'
+    or v_max_date <> date '2026-11-28'
+    or v_savings_credits_cents <> 7876537
+    or v_savings_debits_cents <> 0
+    or v_reference_count <> v_savings_count
+    or v_noncompleted_count <> 0
+    or v_updated_savings_cents <> v_savings_closing_cents then
+    raise exception 'The savings history failed post-insert verification.'
+      using errcode = '23514';
+  end if;
+
+  select count(*), count(distinct date_trunc('month', transaction_date))
+    into v_payroll_count, v_payroll_month_count
+    from public.orbit_transactions
+    where user_id = v_user_id
+      and account_id = v_checking.id
+      and merchant = 'SIMULATED MILITARY PAYROLL DEPOSIT'
+      and amount_cents = 720000
+      and status = 'completed';
+
+  if v_payroll_count <> 16 or v_payroll_month_count <> 16 then
+    raise exception 'The monthly simulated payroll records failed verification.'
+      using errcode = '23514';
+  end if;
+
+  select count(*)
+    into v_total_count
+    from public.orbit_transactions
+    where user_id = v_user_id and account_id in (v_checking.id, v_savings.id);
+
+  if v_total_count <> 359 then
+    raise exception 'The replacement history contains an unexpected total transaction count.'
+      using errcode = '23514';
+  end if;
+
+  return jsonb_build_object(
+    'service_id', 'BB-0436',
+    'replaced_checking_count', v_old_checking_count,
+    'replaced_savings_count', v_old_savings_count,
+    'inserted_checking_count', v_checking_count,
+    'inserted_savings_count', v_savings_count,
+    'inserted_total_count', v_total_count,
+    'checking_credits_cents', v_checking_credits_cents,
+    'checking_debits_cents', v_checking_debits_cents,
+    'checking_opening_balance_cents', v_checking_opening_cents,
+    'checking_closing_balance_cents', v_updated_checking_cents,
+    'savings_credits_cents', v_savings_credits_cents,
+    'savings_debits_cents', v_savings_debits_cents,
+    'savings_opening_balance_cents', v_savings_opening_cents,
+    'savings_closing_balance_cents', v_updated_savings_cents,
+    'combined_closing_balance_cents', v_updated_checking_cents + v_updated_savings_cents,
+    'first_transaction_date', date '2025-08-01',
+    'last_transaction_date', date '2026-11-30',
+    'payroll_month_count', v_payroll_month_count
+  );
+end;
+$$;
+
+revoke all on function public.replace_orbit_demo_aug2025_nov2026() from public, anon, authenticated;
+grant execute on function public.replace_orbit_demo_aug2025_nov2026() to authenticated;
+
+drop function if exists public.replace_orbit_demo_june_2025();

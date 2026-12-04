@@ -15,7 +15,7 @@ const navigationGroups = [
     items: [{ href: "/dashboard", label: "Overview", icon: "home" }],
   },
   {
-    label: "BANKING",
+    label: "Banking",
     items: [
       { href: "/dashboard/accounts", label: "Accounts", icon: "accounts" },
       { href: "/dashboard/cards", label: "Cards", icon: "card" },
@@ -23,7 +23,7 @@ const navigationGroups = [
     ],
   },
   {
-    label: "PAYMENTS",
+    label: "Payments",
     items: [
       { href: "/dashboard/transfer", label: "Send money", icon: "transfer" },
       { href: "/dashboard/receive", label: "Receive money", icon: "receive" },
@@ -175,7 +175,7 @@ export default function DashboardLayout({ children }) {
               .order("account_type"),
             supabase
               .from("orbit_transactions")
-              .select("id, reference_id, status, account_id, merchant, detail, category, transaction_date, transaction_time, amount_cents, created_at")
+              .select("id, reference_id, status, account_id, merchant, detail, category, spending_category, transaction_date, transaction_time, amount_cents, created_at")
               .order("transaction_date", { ascending: false })
               .order("created_at", { ascending: false }),
             supabase
@@ -255,7 +255,7 @@ export default function DashboardLayout({ children }) {
           .order("account_type"),
         supabase
           .from("orbit_transactions")
-          .select("id, reference_id, status, account_id, merchant, detail, category, transaction_date, transaction_time, amount_cents, created_at")
+          .select("id, reference_id, status, account_id, merchant, detail, category, spending_category, transaction_date, transaction_time, amount_cents, created_at")
           .order("transaction_date", { ascending: false })
           .order("created_at", { ascending: false }),
         supabase
@@ -509,7 +509,7 @@ export default function DashboardLayout({ children }) {
 
     const { data: receiptMetadata, error: receiptMetadataError } = await supabase
       .from("orbit_transactions")
-      .select("reference_id, status")
+      .select("reference_id, status, spending_category")
       .eq("id", result.transaction_id)
       .single();
     if (receiptMetadataError) {
@@ -519,6 +519,7 @@ export default function DashboardLayout({ children }) {
       typeof receiptMetadata?.reference_id !== "string"
       || !/^ORB-[A-F0-9]{32}$/.test(receiptMetadata.reference_id)
       || !["completed", "pending", "failed", "reversed"].includes(receiptMetadata.status)
+      || typeof receiptMetadata.spending_category !== "string"
     ) {
       throw new Error("The demo activity was saved, but Supabase returned invalid receipt metadata. Refresh before continuing.");
     }
@@ -529,12 +530,15 @@ export default function DashboardLayout({ children }) {
       merchant: result.merchant,
       detail: result.detail,
       category: result.category,
+      spendingCategory: receiptMetadata.spending_category,
       status: receiptMetadata.status,
       accountId: accountData.accounts.find((account) => account.id === "checking").recordId,
       date: result.transaction_date,
       time: result.transaction_time,
       createdAt: result.transaction_created_at,
+      amountCents: transactionAmountCents,
       amount: transactionAmountCents / 100,
+      balanceAfterCents: nextBalanceCents,
     };
 
     setTransactions((current) => [transaction, ...current]);
@@ -690,8 +694,8 @@ export default function DashboardLayout({ children }) {
                       inert={!notificationsVisible}
                     >
                       <div className="banking-notification-heading">
-                        <div><p className="banking-eyebrow">LATEST ACTIVITY</p><h2>Notifications</h2></div>
-                        <span className="banking-notification-count">LAST 5</span>
+                        <div><p className="banking-eyebrow">Latest activity</p><h2>Notifications</h2></div>
+                        <span className="banking-notification-count">Last 5</span>
                       </div>
                       <div className="banking-notification-list" onClick={() => setNotificationsOpen(false)}>
                         {latestNotifications.length
@@ -766,7 +770,7 @@ export default function DashboardLayout({ children }) {
               tabIndex={-1}
             >
               <span className="signout-modal-icon"><AppIcon name="logout" size={20} /></span>
-              <p className="banking-eyebrow">END SESSION</p>
+              <p className="banking-eyebrow">End session</p>
               <h2 id="sign-out-title">Sign out of Orbit?</h2>
               <p className="signout-modal-copy" id="sign-out-description">
                 Your session will end. You’ll need your Service ID and access code to sign in again.
@@ -794,7 +798,7 @@ export default function DashboardLayout({ children }) {
               <div className="auth-loading-content">
                 <span aria-hidden="true" className="auth-loading-orbit"><span /></span>
                 <div>
-                  <p className="auth-loading-label">SECURE SESSION</p>
+                  <p className="auth-loading-label">Secure session</p>
                   <strong>Securing your session</strong>
                   <p className="auth-loading-copy">Your session is ending. You’ll be returned to sign in shortly.</p>
                 </div>

@@ -117,7 +117,7 @@ export default function ProfilePage() {
     <div className="banking-page profile-page">
       <header className="banking-page-heading">
         <div>
-          <p className="banking-eyebrow">PREFERENCES</p>
+          <p className="banking-eyebrow">Preferences</p>
           <h1>Profile & preferences</h1>
           <p>Manage the personal details available in this experience.</p>
         </div>
@@ -139,7 +139,7 @@ export default function ProfilePage() {
           </button>
         </span>
         <div className="profile-identity-copy">
-          <p className="banking-eyebrow">PERSONAL PROFILE</p>
+          <p className="banking-eyebrow">Personal profile</p>
           <h2>{user}</h2>
           <p>Keep your profile recognizable across your Orbit experience.</p>
         </div>
@@ -180,7 +180,7 @@ export default function ProfilePage() {
       <div className="profile-page-grid">
         <section className="banking-panel profile-details-panel" data-reveal="left">
           <div className="banking-panel-heading">
-            <div><p className="banking-eyebrow">PERSONAL INFORMATION</p><h2>Your details</h2></div>
+            <div><p className="banking-eyebrow">Personal information</p><h2>Your details</h2></div>
           </div>
           <form onSubmit={saveProfile}>
             <div className="profile-field-section" data-reveal="up">
@@ -197,7 +197,7 @@ export default function ProfilePage() {
               <h3>Mailing address</h3>
               <div className="profile-field-grid">
                 <label className="profile-field-full" htmlFor="profile-address">Street address<input autoComplete="address-line1" id="profile-address" onChange={(event) => updateProfileField("address", event.target.value)} placeholder="Not provided" value={profileFields.address} /></label>
-                <label className="profile-field-full" htmlFor="profile-address-extra"><span>Apartment, suite, or unit <small>OPTIONAL</small></span><input autoComplete="address-line2" id="profile-address-extra" onChange={(event) => updateProfileField("addressExtra", event.target.value)} placeholder="Optional" value={profileFields.addressExtra} /></label>
+                <label className="profile-field-full" htmlFor="profile-address-extra"><span>Apartment, suite, or unit <small>Optional</small></span><input autoComplete="address-line2" id="profile-address-extra" onChange={(event) => updateProfileField("addressExtra", event.target.value)} placeholder="Optional" value={profileFields.addressExtra} /></label>
                 <label htmlFor="profile-city">City<input autoComplete="address-level2" id="profile-city" onChange={(event) => updateProfileField("city", event.target.value)} placeholder="Not provided" value={profileFields.city} /></label>
                 <label htmlFor="profile-region">State or region<input autoComplete="address-level1" id="profile-region" onChange={(event) => updateProfileField("region", event.target.value)} placeholder="Not provided" value={profileFields.region} /></label>
                 <label htmlFor="profile-postal-code">ZIP or postal code<input autoComplete="postal-code" id="profile-postal-code" onChange={(event) => updateProfileField("postalCode", event.target.value)} placeholder="Not provided" value={profileFields.postalCode} /></label>
@@ -213,7 +213,7 @@ export default function ProfilePage() {
 
         <aside className="profile-side-column">
           <section className="banking-panel profile-preferences-panel" data-reveal="right">
-            <div className="banking-panel-heading"><div><p className="banking-eyebrow">PREFERENCES</p><h2>Privacy &amp; session</h2></div></div>
+            <div className="banking-panel-heading"><div><p className="banking-eyebrow">Preferences</p><h2>Privacy &amp; session</h2></div></div>
             <div className="profile-preference-row">
               <span className="profile-preference-icon"><AppIcon name={balancesVisible ? "eye" : "eyeOff"} size={18} /></span>
               <span><b>Show balances</b><small>Hide account and activity amounts from view</small></span>
@@ -231,7 +231,7 @@ export default function ProfilePage() {
 
           <section className="banking-panel profile-service-panel" data-reveal="right" data-reveal-delay="1">
             <div className="banking-panel-heading">
-              <div><p className="banking-eyebrow">ILLUSTRATIVE DETAILS</p><h2>Service profile</h2></div>
+              <div><p className="banking-eyebrow">Illustrative details</p><h2>Service profile</h2></div>
             </div>
             <div className="profile-service-summary">
               <dl>

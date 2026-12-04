@@ -1,5 +1,34 @@
 export const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
+export const spendingCategories = [
+  "Family support",
+  "Food & feeding",
+  "Personal expenses",
+  "Communication",
+  "Transportation",
+  "Healthcare",
+  "Savings",
+  "Other",
+];
+
+export function compareTransactionsChronologically(a, b) {
+  const dateComparison = a.date.localeCompare(b.date);
+  if (dateComparison) return dateComparison;
+
+  const getMinutes = (time) => {
+    const match = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(time);
+    if (!match) return null;
+    const hour = Number(match[1]) % 12 + (match[3].toUpperCase() === "PM" ? 12 : 0);
+    return hour * 60 + Number(match[2]);
+  };
+  const aMinutes = getMinutes(a.time);
+  const bMinutes = getMinutes(b.time);
+  if (aMinutes !== null && bMinutes !== null && aMinutes !== bMinutes) {
+    return aMinutes - bMinutes;
+  }
+  return a.createdAt.localeCompare(b.createdAt);
+}
+
 export function normalizeFinancialRecords(accountRows, transactionRows, cardRows) {
   if (!Array.isArray(accountRows) || !Array.isArray(transactionRows) || !Array.isArray(cardRows)) {
     throw new Error("Supabase returned an invalid account data response.");
@@ -49,6 +78,7 @@ export function normalizeFinancialRecords(accountRows, transactionRows, cardRows
       || typeof row.merchant !== "string"
       || typeof row.detail !== "string"
       || !["Card", "Bills", "Travel", "Transfer", "Income", "Adjustment"].includes(row.category)
+      || !spendingCategories.includes(row.spending_category)
       || !["completed", "pending", "failed", "reversed"].includes(row.status)
       || typeof row.transaction_date !== "string"
       || !/^\d{4}-\d{2}-\d{2}$/.test(row.transaction_date)
@@ -67,14 +97,32 @@ export function normalizeFinancialRecords(accountRows, transactionRows, cardRows
       merchant: row.merchant,
       detail: row.detail,
       category: row.category,
+      spendingCategory: row.spending_category,
       status: row.status,
       accountId: row.account_id,
       date: row.transaction_date,
       time: row.transaction_time,
       createdAt: row.created_at,
+      amountCents,
       amount: amountCents / 100,
     };
   });
+
+  const accountBalances = new Map(accounts.map((account) => [account.recordId, account.balanceCents]));
+  const laterAmountsByAccount = new Map();
+  const chronologicalTransactions = [...transactions].sort(compareTransactionsChronologically);
+  for (let index = chronologicalTransactions.length - 1; index >= 0; index -= 1) {
+    const transaction = chronologicalTransactions[index];
+    const balanceCents = accountBalances.get(transaction.accountId);
+    if (balanceCents === undefined) {
+      throw new Error("Supabase returned a transaction for an unknown account.");
+    }
+
+    const laterAmountCents = laterAmountsByAccount.get(transaction.accountId) || 0;
+    transaction.balanceAfterCents = balanceCents - laterAmountCents;
+    laterAmountsByAccount.set(transaction.accountId, laterAmountCents + transaction.amountCents);
+  }
+  transactions.sort((a, b) => compareTransactionsChronologically(b, a));
 
   const cards = cardRows.map((row) => {
     if (
@@ -125,36 +173,90 @@ export function formatMinorUnits(amountCents) {
   return currency.format(amountCents / 100);
 }
 
+export function formatSentenceCase(value) {
+  const text = String(value ?? "").trim();
+  if (!text) return text;
+
+  const sentence = text
+    .toLocaleLowerCase("en-US")
+    .replace(/(^|[.!?]\s+)([\p{L}])/gu, (_, prefix, letter) => `${prefix}${letter.toLocaleUpperCase("en-US")}`)
+    .replace(/\b(dfas|dts|atm|usd|id|pin|visa|mastercard|discover|orbit)\b/gi, (term) => ({
+      dfas: "DFAS",
+      dts: "DTS",
+      atm: "ATM",
+      usd: "USD",
+      id: "ID",
+      pin: "PIN",
+      visa: "Visa",
+      mastercard: "Mastercard",
+      discover: "Discover",
+      orbit: "Orbit",
+    })[term.toLowerCase()]);
+
+  return sentence
+    .replace(/\bmarine corps\b/gi, "Marine Corps")
+    .replace(/\bsemper fit\b/gi, "Semper Fit");
+}
+
 export function getTransactionDisplayDetail(transaction) {
-  return transaction.detail.replace(" · Card ending ", " · Debit card · ");
+  return formatSentenceCase(transaction.detail.replace(" · Card ending ", " · Debit card · "));
 }
 
 export function getTransactionDisplayMerchant(transaction) {
   if (transaction.category === "Adjustment") {
     return transaction.amount > 0 ? "Balance added" : "Balance withdrawn";
   }
-  return transaction.merchant;
+  return formatSentenceCase(transaction.merchant);
 }
 
-export function getMonthlySummary(transactions, month = new Date().toISOString().slice(0, 7)) {
+export function getMonthlySummary(
+  transactions,
+  month = new Date().toISOString().slice(0, 7),
+  currentBalanceCents = null,
+) {
   const summary = {
     incomeCents: 0,
     spendingCents: 0,
     netMovementCents: 0,
-    spendingByCategoryCents: { Bills: 0, Card: 0, Travel: 0 },
+    creditsCents: 0,
+    debitsCents: 0,
+    incomingCount: 0,
+    outgoingCount: 0,
+    transactionCount: 0,
+    openingBalanceCents: null,
+    closingBalanceCents: null,
+    spendingByCategoryCents: Object.fromEntries(spendingCategories.map((category) => [category, 0])),
   };
 
+  let lastTransaction = null;
   for (const transaction of transactions) {
     if (!transaction.date.startsWith(month)) continue;
-    const amountCents = toMinorUnits(Math.abs(transaction.amount));
-    summary.netMovementCents += transaction.amount > 0 ? amountCents : -amountCents;
-    if (transaction.category === "Income" && transaction.amount > 0) {
-      summary.incomeCents += amountCents;
+    const amountCents = transaction.amountCents ?? toMinorUnits(transaction.amount);
+    summary.transactionCount += 1;
+    if (
+      !lastTransaction
+      || compareTransactionsChronologically(transaction, lastTransaction) > 0
+    ) {
+      lastTransaction = transaction;
     }
-    if (transaction.amount < 0 && transaction.category in summary.spendingByCategoryCents) {
-      summary.spendingCents += amountCents;
-      summary.spendingByCategoryCents[transaction.category] += amountCents;
+
+    if (amountCents > 0) {
+      summary.creditsCents += amountCents;
+      summary.incomingCount += 1;
+      if (transaction.category === "Income") summary.incomeCents += amountCents;
+    } else {
+      const debitCents = Math.abs(amountCents);
+      summary.debitsCents += debitCents;
+      summary.outgoingCount += 1;
+      summary.spendingByCategoryCents[transaction.spendingCategory] += debitCents;
     }
+  }
+
+  summary.spendingCents = summary.debitsCents;
+  summary.netMovementCents = summary.creditsCents - summary.debitsCents;
+  summary.closingBalanceCents = lastTransaction?.balanceAfterCents ?? currentBalanceCents;
+  if (Number.isSafeInteger(summary.closingBalanceCents)) {
+    summary.openingBalanceCents = summary.closingBalanceCents - summary.netMovementCents;
   }
 
   return summary;

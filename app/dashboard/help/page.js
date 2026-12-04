@@ -54,7 +54,7 @@ export default function HelpPage() {
     <div className="banking-page help-page">
       <header className="banking-page-heading">
         <div>
-          <p className="banking-eyebrow">ORBIT SUPPORT</p>
+          <p className="banking-eyebrow">Orbit support</p>
           <h1>Help &amp; support</h1>
           <p>Find guidance for managing your accounts and activity.</p>
         </div>
@@ -63,7 +63,7 @@ export default function HelpPage() {
       <section className="help-welcome-panel">
         <div className="help-welcome-copy">
           <span className="help-welcome-icon"><LifeBuoy aria-hidden="true" size={22} strokeWidth={1.8} /></span>
-          <p className="banking-eyebrow">HERE TO HELP</p>
+          <p className="banking-eyebrow">Here to help</p>
           <h2>Support for your Orbit experience</h2>
           <p>Browse guidance for your profile, accounts, payments, and recent activity.</p>
         </div>
@@ -72,10 +72,10 @@ export default function HelpPage() {
       <section className="help-topics-section" aria-labelledby="help-topics-heading">
         <div className="help-section-heading">
           <div>
-            <p className="banking-eyebrow">BROWSE BY TOPIC</p>
+            <p className="banking-eyebrow">Browse by topic</p>
             <h2 id="help-topics-heading">What do you need help with?</h2>
           </div>
-          <span>6 TOPICS</span>
+          <span>6 topics</span>
         </div>
         <div className="help-topic-grid">
           {helpTopics.map(({ href, icon: Icon, title, description }) => (

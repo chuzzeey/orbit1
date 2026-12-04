@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatedCardStack, AppIcon } from "../dashboard-components";
 import { useDashboard } from "../dashboard-context";
-import { maskAccountSuffix } from "../dashboard-data";
+import { formatSentenceCase, maskAccountSuffix } from "../dashboard-data";
 import { getSupabaseClient } from "../../../lib/supabase-client";
 import AccountVerificationModal from "../account-verification-modal";
 import ScrollReveal from "../../scroll-reveal";
@@ -121,7 +121,7 @@ export default function CardsPage() {
     <div className="banking-page cards-page">
       <header className="banking-page-heading">
         <div>
-          <p className="banking-eyebrow">CARDS</p>
+          <p className="banking-eyebrow">Cards</p>
           <h1>Your card</h1>
           <p>Card design and controls available in this concept.</p>
         </div>
@@ -130,8 +130,8 @@ export default function CardsPage() {
       <div className="cards-page-grid">
         <section className="overview-card-gallery cards-page-preview" aria-label="Animated Orbit card styles" data-reveal="scale">
           <div className="overview-card-gallery-heading">
-            <div><p className="banking-eyebrow">CARD EXPLORER</p><b>Discover your card style</b></div>
-            <span>4 STYLES</span>
+            <div><p className="banking-eyebrow">Card explorer</p><b>Discover your card style</b></div>
+            <span>4 styles</span>
           </div>
           <AnimatedCardStack className="cards-page-card-stack" locked={cardLocked} user={user} />
           <p className="cards-page-caption">Fictional card designs · no card has been issued</p>
@@ -147,7 +147,7 @@ export default function CardsPage() {
         </section>
 
         <section className="banking-panel card-controls-panel" data-reveal="right">
-          <p className="banking-eyebrow">CARD CONTROLS</p>
+          <p className="banking-eyebrow">Card controls</p>
           <h2>Manage card display</h2>
           <p>Enter your profile PIN to lock or unlock this card illustration. No real payment card is controlled.</p>
           <div className="card-control-row">
@@ -199,7 +199,7 @@ export default function CardsPage() {
           >
             <button aria-label="Close PIN prompt" className="card-pin-close" disabled={pinBusy} onClick={closePinPrompt} type="button">×</button>
             <span className="card-pin-icon"><AppIcon name={targetLocked ? "lock" : "unlock"} size={19} /></span>
-            <p className="banking-eyebrow">CARD SECURITY</p>
+            <p className="banking-eyebrow">Card security</p>
             <h2 id="card-pin-title">{targetLocked ? "Lock card display" : "Unlock card display"}</h2>
             <p className="card-pin-description" id="card-pin-description">Enter the four-digit profile PIN to {targetLocked ? "lock" : "unlock"} the card display.</p>
             <form onSubmit={submitPin}>
@@ -254,7 +254,7 @@ export default function CardsPage() {
       )}
       <section className="banking-panel card-details-panel" data-reveal="up">
         <div className="banking-panel-heading">
-          <div><p className="banking-eyebrow">ACCOUNT CARDS</p><h2>Linked cards</h2></div>
+          <div><p className="banking-eyebrow">Account cards</p><h2>Linked cards</h2></div>
         </div>
         {accountData.cards.length ? (
           <dl>
@@ -262,8 +262,8 @@ export default function CardsPage() {
               const linkedAccount = accountData.accounts.find((account) => account.recordId === card.account_id);
               return (
                 <div data-reveal="left" data-reveal-delay={String(index + 1)} key={card.id}>
-                  <dt>{card.card_name}</dt>
-                  <dd>{card.network} · •••• {card.card_suffix} · {linkedAccount?.name || "Account"} · {card.status}</dd>
+                  <dt>{formatSentenceCase(card.card_name)}</dt>
+                  <dd>{formatSentenceCase(card.network)} · •••• {card.card_suffix} · {linkedAccount?.name || "Account"} · {formatSentenceCase(card.status)}</dd>
                 </div>
               );
             })}

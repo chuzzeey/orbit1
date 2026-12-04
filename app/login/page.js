@@ -139,7 +139,7 @@ export default function LoginPage() {
           <span className="brand-mini-mark" aria-hidden="true" />
           <span>orbit</span>
         </a>
-        <span className="demo-label"><i /> SECURE OPERATIONS ENVIRONMENT</span>
+        <span className="demo-label"><i /> Secure operations environment</span>
       </header>
 
       <main className="auth-layout">
@@ -235,7 +235,7 @@ export default function LoginPage() {
             <span className="auth-modal-icon" aria-hidden="true">
               <span />
             </span>
-            <p className="auth-kicker">SERVICE ACCESS</p>
+            <p className="auth-kicker">Service access</p>
             <h2 id="request-access-title">Request access</h2>
             <p className="auth-modal-copy" id="request-access-description">
               Contact your administrator to provision your Service ID. Once approved, sign in with your Service ID and six-digit access code.
@@ -256,7 +256,7 @@ export default function LoginPage() {
             <div className="auth-loading-content">
               <span aria-hidden="true" className="auth-loading-orbit"><span /></span>
               <div>
-                <p className="auth-loading-label">SECURE ACCESS</p>
+                <p className="auth-loading-label">Secure access</p>
                 <strong>Verifying your credentials</strong>
                 <p className="auth-loading-copy">This should only take a moment.</p>
               </div>

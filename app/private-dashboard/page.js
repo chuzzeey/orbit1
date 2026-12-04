@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDownToLine, ArrowUpFromLine, ChevronDown, Eye, EyeOff, LogOut, Pencil, Plus, RefreshCw, Search, Trash2, Users, Wallet } from "lucide-react";
 import { getSupabaseClient } from "../../lib/supabase-client";
-import { formatMinorUnits, parseAmountToMinorUnits } from "../dashboard/dashboard-data";
+import { formatMinorUnits, formatSentenceCase, getTransactionDisplayMerchant, parseAmountToMinorUnits } from "../dashboard/dashboard-data";
 
 const transactionCategories = ["Card", "Bills", "Travel", "Transfer", "Income", "Adjustment"];
 
@@ -243,9 +243,9 @@ export default function PrivateDashboardPage() {
     setError("");
     setMessage("");
     try {
-      await action();
+      const result = await action();
       await refresh(refreshUserId);
-      setMessage(successMessage);
+      setMessage(typeof successMessage === "function" ? successMessage(result) : successMessage);
     } catch (caughtError) {
       setError(caughtError instanceof Error ? caughtError.message : "The change could not be saved.");
     } finally {
@@ -351,6 +351,38 @@ export default function PrivateDashboardPage() {
     }, "Transaction deleted and balance recalculated.");
   }
 
+  function correctDemoSavingsBalance() {
+    if (selectedUser?.service_id?.toUpperCase() !== "BB-0436") {
+      setError("Select Service ID BB-0436 before correcting the savings balance.");
+      return;
+    }
+    if (!window.confirm("Set BB-0436 savings to $802,125.13 without adding or changing any transactions? The existing savings credits imply an opening balance of $723,359.76. Checking remains unchanged.")) {
+      return;
+    }
+
+    void runAction(async () => {
+      const { data, error: requestError } = await getSupabaseClient().rpc("correct_orbit_demo_savings_balance");
+      if (requestError) throw new Error(requestError.message);
+      if (
+        !data
+        || data.service_id !== "BB-0436"
+        || data.checking_balance_cents !== 3421387
+        || data.savings_balance_cents !== 80212513
+        || data.savings_opening_balance_cents !== 72335976
+        || data.savings_credits_cents !== 7876537
+        || data.savings_debits_cents !== 0
+        || data.checking_transaction_count !== 343
+        || data.savings_transaction_count !== 16
+        || data.transaction_rows_changed !== false
+        || data.combined_closing_balance_cents !== 83633900
+        || data.savings_opening_balance_cents + data.savings_credits_cents - data.savings_debits_cents !== data.savings_balance_cents
+      ) {
+        throw new Error("Supabase did not return a valid savings-balance correction report.");
+      }
+      return data;
+    }, (result) => `Savings balance corrected to ${formatMinorUnits(result.savings_balance_cents)}. No transaction rows changed; opening balance ${formatMinorUnits(result.savings_opening_balance_cents)}.`);
+  }
+
   const filteredUsers = users.filter((row) => (
     `${row.service_id} ${row.display_name} ${row.email || ""}`.toLowerCase().includes(search.trim().toLowerCase())
   ));
@@ -364,9 +396,9 @@ export default function PrivateDashboardPage() {
     return (
       <main className="private-admin-gate private-admin-access">
         <section className="private-admin-intro">
-          <div className="private-admin-intro-brand"><span className="private-admin-mark"><Wallet size={19} /></span><span>ORBIT <i>OPERATIONS</i></span></div>
+          <div className="private-admin-intro-brand"><span className="private-admin-mark"><Wallet size={19} /></span><span>Orbit <i>Operations</i></span></div>
           <div className="private-admin-intro-copy">
-            <p className="private-admin-eyebrow">PRIVATE ACCOUNT MANAGEMENT</p>
+            <p className="private-admin-eyebrow">Private account management</p>
             <h1>Every account.<br />In clear view.</h1>
             <p>One considered workspace for member records, account balances, activity, and card controls.</p>
           </div>
@@ -375,10 +407,10 @@ export default function PrivateDashboardPage() {
             <div><span>02</span><p><b>Account operations</b><small>Review details and balance history</small></p></div>
             <div><span>03</span><p><b>Records &amp; cards</b><small>Keep activity and linked cards in order</small></p></div>
           </div>
-          <span className="private-admin-intro-note">AUTHORIZED ACCESS ONLY <i /> PRIVATE WORKSPACE</span>
+          <span className="private-admin-intro-note">Authorized access only <i /> Private workspace</span>
         </section>
         <form autoComplete="off" className="private-admin-login" onSubmit={signIn}>
-          <p className="private-admin-eyebrow">WELCOME BACK</p>
+          <p className="private-admin-eyebrow">Welcome back</p>
           <h2>Administrator sign in</h2>
           <p className="private-admin-muted">Sign in with your authorized administrator email and password.</p>
           {adminStatus === "denied" && error && <p className="private-admin-error" role="status">{error}</p>}
@@ -407,7 +439,7 @@ export default function PrivateDashboardPage() {
   return (
     <main className="private-admin">
       <header className="private-admin-header">
-        <div className="private-admin-brand"><span className="private-admin-mark"><Wallet size={19} /></span><span><b>ORBIT</b><small>PRIVATE ADMIN</small></span></div>
+        <div className="private-admin-brand"><span className="private-admin-mark"><Wallet size={19} /></span><span><b>Orbit</b><small>Private admin</small></span></div>
         <div className="private-admin-header-actions">
           <span>{session?.user?.email}</span>
           <button aria-label="Refresh records" className="private-admin-icon-button" disabled={busy} onClick={() => refresh().catch((caughtError) => setError(caughtError instanceof Error ? caughtError.message : "Could not refresh records."))} type="button"><RefreshCw size={16} /></button>
@@ -417,8 +449,8 @@ export default function PrivateDashboardPage() {
 
       <div className="private-admin-main">
         <section className="private-admin-title">
-          <div><p className="private-admin-eyebrow">ACCOUNT OPERATIONS</p><h1>Service member accounts</h1><p>Manage individual account details, balances, activity, and cards.</p></div>
-          <span className="private-admin-count"><Users size={15} />{users.length} SERVICE IDs</span>
+          <div><p className="private-admin-eyebrow">Account operations</p><h1>Service member accounts</h1><p>Manage individual account details, balances, activity, and cards.</p></div>
+          <span className="private-admin-count"><Users size={15} />{users.length} service IDs</span>
         </section>
 
         {error && <p className="private-admin-banner is-error" role="alert">{error}</p>}
@@ -426,7 +458,7 @@ export default function PrivateDashboardPage() {
 
         <div className="private-admin-layout">
           <aside className="private-admin-users">
-            <div className="private-admin-section-heading"><div><p className="private-admin-eyebrow">DIRECTORY</p><h2>Service IDs</h2></div><b>{filteredUsers.length}</b></div>
+            <div className="private-admin-section-heading"><div><p className="private-admin-eyebrow">Directory</p><h2>Service IDs</h2></div><b>{filteredUsers.length}</b></div>
             <label className="private-admin-search"><Search size={16} /><input aria-label="Search Service IDs" onChange={(event) => setSearch(event.target.value)} placeholder="Search members" value={search} /></label>
             <div className="private-admin-user-list">
               {filteredUsers.map((row) => (
@@ -446,15 +478,15 @@ export default function PrivateDashboardPage() {
             ) : (
               <>
                 <section className="private-admin-member-heading">
-                  <div><p className="private-admin-eyebrow">SELECTED SERVICE ID</p><h2>{selectedUser.service_id}</h2><p>{selectedUser.display_name}{selectedUser.email ? ` · ${selectedUser.email}` : ""}</p></div>
+                  <div><p className="private-admin-eyebrow">Selected service ID</p><h2>{selectedUser.service_id}</h2><p>{selectedUser.display_name}{selectedUser.email ? ` · ${selectedUser.email}` : ""}</p></div>
                   <div className="private-admin-balance-pills">
-                    <span><small>CHECKING</small><b>{formatMinorUnits(Number(selectedUser.checking_balance_cents) || 0)}</b></span>
-                    <span><small>SAVINGS</small><b>{formatMinorUnits(Number(selectedUser.savings_balance_cents) || 0)}</b></span>
+                    <span><small>Checking</small><b>{formatMinorUnits(Number(selectedUser.checking_balance_cents) || 0)}</b></span>
+                    <span><small>Savings</small><b>{formatMinorUnits(Number(selectedUser.savings_balance_cents) || 0)}</b></span>
                   </div>
                 </section>
 
                 <section className="private-admin-section">
-                  <div className="private-admin-section-heading"><div><p className="private-admin-eyebrow">ACCOUNTS</p><h2>Balances &amp; details</h2></div></div>
+                  <div className="private-admin-section-heading"><div><p className="private-admin-eyebrow">Accounts</p><h2>Balances &amp; details</h2></div></div>
                   <div className="private-admin-account-grid">
                     {userData.accounts.map((account) => {
                       const form = accountForms[account.id] || accountFormValue(account);
@@ -472,7 +504,7 @@ export default function PrivateDashboardPage() {
                             type="button"
                           >
                             <span><Wallet size={17} /></span>
-                            <div><b>{account.display_name}</b><small>{account.account_type.toUpperCase()} · •••• {account.account_suffix}</small></div>
+                            <div><b>{account.display_name}</b><small>{formatSentenceCase(account.account_type)} · •••• {account.account_suffix}</small></div>
                             <ChevronDown aria-hidden="true" className="private-admin-disclosure-icon" size={14} />
                             <strong>{formatMinorUnits(Number(account.balance_cents))}</strong>
                           </button>
@@ -510,11 +542,19 @@ export default function PrivateDashboardPage() {
                     onClick={() => setExpandedAdminSection(expandedAdminSection === "transactions" ? null : "transactions")}
                     type="button"
                   >
-                    <div><p className="private-admin-eyebrow">ACTIVITY</p><h2>Transaction history</h2></div>
+                    <div><p className="private-admin-eyebrow">Activity</p><h2>Transaction history</h2></div>
                     <ChevronDown aria-hidden="true" className="private-admin-disclosure-icon" size={14} />
                     <span>{userData.transactions.length} records</span>
                   </button>
                   <div className="private-admin-accordion-content" hidden={expandedAdminSection !== "transactions"} id="private-admin-transactions-content">
+                  {selectedUser.service_id?.toUpperCase() === "BB-0436" && (
+                    <div className="private-admin-savings-correction">
+                      <p>Correct BB-0436 savings to $802,125.13 without changing transaction history or the checking balance. Existing credits reconcile to a $723,359.76 opening balance.</p>
+                      <button className="private-admin-primary" disabled={busy} onClick={correctDemoSavingsBalance} type="button">
+                        Set savings to $802,125.13
+                      </button>
+                    </div>
+                  )}
                   <form className="private-admin-panel private-admin-transaction-form" id="admin-transaction-form" onSubmit={submitTransaction}>
                     <div className="private-admin-form-title"><b>{transactionForm.id ? "Edit transaction" : "Add transaction"}</b>{transactionForm.id && <button className="private-admin-text-button" onClick={() => setTransactionForm(transactionFormValue(null, userData.accounts[0]?.id))} type="button">Cancel edit</button>}</div>
                     <div className="private-admin-form-grid">
@@ -535,14 +575,14 @@ export default function PrivateDashboardPage() {
                       const amountCents = Number(transaction.amount_cents);
                       const transactionTitle = transaction.category === "Adjustment"
                         ? amountCents > 0 ? "Balance added" : "Balance withdrawn"
-                        : transaction.merchant;
+                        : getTransactionDisplayMerchant(transaction);
                       return (
                         <article className="private-admin-transaction" key={transaction.id}>
                           <span className={`private-admin-transaction-mark ${amountCents > 0 ? "is-incoming" : ""}`}>{amountCents > 0 ? "+" : "−"}</span>
                           <div className="private-admin-transaction-copy">
                             <b>{transactionTitle}</b>
                             <small>{transaction.category} · {account?.display_name || "Account"} · {transaction.transaction_date} · {transaction.transaction_time}</small>
-                            {transaction.detail && <small className="private-admin-transaction-reason">{transaction.detail}</small>}
+                            {transaction.detail && <small className="private-admin-transaction-reason">{formatSentenceCase(transaction.detail)}</small>}
                           </div>
                           <strong className={amountCents > 0 ? "is-incoming" : ""}>{amountCents > 0 ? "+" : "−"}{formatMinorUnits(Math.abs(amountCents))}</strong>
                           <button aria-label={`Edit ${transactionTitle}`} className="private-admin-icon-button" disabled={busy} onClick={() => startTransactionEdit(transaction)} type="button"><Pencil size={14} /></button>
@@ -563,7 +603,7 @@ export default function PrivateDashboardPage() {
                     onClick={() => setExpandedAdminSection(expandedAdminSection === "cards" ? null : "cards")}
                     type="button"
                   >
-                    <div><p className="private-admin-eyebrow">CARDS</p><h2>Linked cards</h2></div>
+                    <div><p className="private-admin-eyebrow">Cards</p><h2>Linked cards</h2></div>
                     <ChevronDown aria-hidden="true" className="private-admin-disclosure-icon" size={14} />
                     <span>{userData.cards.length} cards</span>
                   </button>

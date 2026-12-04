@@ -102,7 +102,7 @@ export default function TransferPage() {
     <div className="banking-page transfer-page">
       <header className="banking-page-heading">
         <div>
-          <p className="banking-eyebrow">PAYMENTS</p>
+          <p className="banking-eyebrow">Payments</p>
           <h1>Send money</h1>
           <p>Prepare an outgoing transfer, bill payment, or travel payment.</p>
         </div>
@@ -134,7 +134,7 @@ export default function TransferPage() {
 
               <div className="transfer-source-account">
                 <span className="transfer-source-icon"><AppIcon name="card" size={19} /></span>
-                <span><small>FROM</small><b>Everyday checking · {maskAccountSuffix(accountData.checkingSuffix)}</b></span>
+                <span><small>From</small><b>Everyday checking · {maskAccountSuffix(accountData.checkingSuffix)}</b></span>
                 <span className="transfer-source-balance"><MoneyAmount amountCents={balanceCents} /></span>
               </div>
 
@@ -148,7 +148,7 @@ export default function TransferPage() {
                   <div className="transfer-amount-field"><span>$</span><input aria-label="Amount in US dollars" inputMode="decimal" max="99999.99" min="0.01" onChange={(event) => setAmount(event.target.value)} placeholder="0.00" step="0.01" type="number" value={amount} /></div>
                 </label>
                 <label className="transfer-memo-field">
-                  <span>Note <small>OPTIONAL</small></span>
+                  <span>Note <small>Optional</small></span>
                   <input maxLength={90} onChange={(event) => setMemo(event.target.value)} placeholder="Add a note for yourself" value={memo} />
                 </label>
               </div>
@@ -161,7 +161,7 @@ export default function TransferPage() {
             <div className="transfer-review">
               <button className="transfer-back-button" onClick={() => setReviewing(false)} type="button"><AppIcon name="chevron" size={15} />Edit details</button>
               <span className="transfer-review-mark"><AppIcon name={paymentTypes.find((option) => option.value === category)?.icon || "send"} size={22} /></span>
-              <p className="banking-eyebrow">REVIEW PAYMENT</p>
+              <p className="banking-eyebrow">Review payment</p>
               <h2>Review this {paymentNouns[category]}?</h2>
               <p className="transfer-review-amount">{formatMinorUnits(parseAmountToMinorUnits(amount) || 0)}</p>
               <dl className="transfer-review-details">
@@ -181,8 +181,8 @@ export default function TransferPage() {
 
         <aside className="transfer-side-column">
           <section className="transfer-balance-card" data-reveal="scale">
-            <div className="transfer-balance-brand"><span className="brand-mini-mark" /><b>orbit<small>EVERYDAY CHECKING</small></b></div>
-            <span className="transfer-balance-label">AVAILABLE BALANCE</span>
+            <div className="transfer-balance-brand"><span className="brand-mini-mark" /><b>orbit<small>Everyday checking</small></b></div>
+            <span className="transfer-balance-label">Available balance</span>
             <strong><MoneyAmount amountCents={balanceCents} /></strong>
             <small>Everyday checking · {maskAccountSuffix(accountData.checkingSuffix)}</small>
             <span className="transfer-balance-icon"><AppIcon name="transfer" size={20} /></span>

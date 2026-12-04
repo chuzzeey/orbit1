@@ -9,27 +9,40 @@ import { getMonthlySummary, maskAccountSuffix } from "./dashboard-data";
 import ScrollReveal from "../scroll-reveal";
 
 const spendingCategoryStyles = {
-  Bills: { label: "Bills", tone: "bills" },
-  Card: { label: "Card purchases", tone: "card" },
-  Travel: { label: "Travel", tone: "travel" },
+  "Family support": { label: "Family support", tone: "family" },
+  "Food & feeding": { label: "Food & feeding", tone: "food" },
+  "Personal expenses": { label: "Personal expenses", tone: "personal" },
+  Communication: { label: "Communication", tone: "communication" },
+  Transportation: { label: "Transportation", tone: "transportation" },
+  Healthcare: { label: "Healthcare", tone: "healthcare" },
+  Savings: { label: "Savings", tone: "savings" },
+  Other: { label: "Other", tone: "other" },
 };
 
 export default function DashboardPage() {
   const { user, balanceCents, balancesVisible, setBalancesVisible, transactions, accountData } = useDashboard();
   const { savingsBalanceCents, checkingSuffix, savingsSuffix, accounts } = accountData;
   const recentTransactions = transactions.slice(0, 5);
-  const summaryMonth = transactions[0]?.date.slice(0, 7) || new Date().toISOString().slice(0, 7);
-  const monthlySummary = getMonthlySummary(transactions, summaryMonth);
+  const checkingAccount = accounts.find((account) => account.id === "checking");
+  const checkingTransactions = transactions.filter((transaction) => transaction.accountId === checkingAccount?.recordId);
+  const availableMonths = [...new Set(checkingTransactions.map((transaction) => transaction.date.slice(0, 7)))].sort().reverse();
+  const defaultSummaryMonth = availableMonths[0] || new Date().toISOString().slice(0, 7);
+  const [selectedSummaryMonth, setSelectedSummaryMonth] = useState("");
+  const summaryMonth = availableMonths.includes(selectedSummaryMonth) ? selectedSummaryMonth : defaultSummaryMonth;
+  const monthlySummary = getMonthlySummary(checkingTransactions, summaryMonth, balanceCents);
   const summaryMonthLabel = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" })
-    .format(new Date(`${summaryMonth}-01T12:00:00`))
-    .toUpperCase();
+    .format(new Date(`${summaryMonth}-01T12:00:00`));
+  const [statementYear, statementMonth] = summaryMonth.split("-").map(Number);
+  const statementMonthEnd = new Date(Date.UTC(statementYear, statementMonth, 0)).getUTCDate();
+  const statementPeriod = `${summaryMonthLabel.slice(0, -5)} 1–${statementMonthEnd}, ${statementYear}`;
   const totalAssetsCents = balanceCents + savingsBalanceCents;
   const [animatedTotalCents, setAnimatedTotalCents] = useState(0);
-  const spendingCategories = Object.entries(monthlySummary.spendingByCategoryCents).map(([category, amountCents]) => ({
-    ...spendingCategoryStyles[category],
-    label: spendingCategoryStyles[category].label,
-    amountCents,
-  }));
+  const spendingCategories = Object.entries(monthlySummary.spendingByCategoryCents)
+    .filter(([, amountCents]) => amountCents > 0)
+    .map(([category, amountCents]) => ({
+      ...spendingCategoryStyles[category],
+      amountCents,
+    }));
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -59,8 +72,8 @@ export default function DashboardPage() {
       <div className="overview-summary-grid">
         <section className="overview-total-assets" aria-label="Total account balances">
           <div className="overview-assets-heading">
-            <span className="overview-assets-brand"><span className="brand-mini-mark" />ORBIT OVERVIEW</span>
-            <span className="overview-assets-unit">USD <i /> {accounts.length} ACCOUNTS</span>
+            <span className="overview-assets-brand"><span className="brand-mini-mark" />Orbit overview</span>
+            <span className="overview-assets-unit">USD <i /> {accounts.length} accounts</span>
           </div>
           <p className="overview-assets-label">Total across your accounts</p>
           <div className="overview-assets-amount-row">
@@ -86,7 +99,7 @@ export default function DashboardPage() {
 
         <section className="banking-panel overview-accounts">
           <div className="banking-panel-heading">
-            <div><p className="banking-eyebrow">YOUR ACCOUNTS</p><h2>Money, in its place</h2></div>
+            <div><p className="banking-eyebrow">Your accounts</p><h2>Money, in its place</h2></div>
             <Link href="/dashboard/accounts">All accounts <AppIcon name="chevron" size={14} /></Link>
           </div>
           <Link className="overview-account-row" href="/dashboard/accounts/checking">
@@ -106,7 +119,7 @@ export default function DashboardPage() {
 
       <section className="banking-panel overview-actions" data-reveal="up">
         <div className="banking-panel-heading">
-          <div><p className="banking-eyebrow">ORBIT SHORTCUTS</p><h2>Everyday moves</h2></div>
+          <div><p className="banking-eyebrow">Orbit shortcuts</p><h2>Everyday moves</h2></div>
         </div>
         <div className="overview-action-grid">
           <Link href="/dashboard/transfer">
@@ -127,7 +140,7 @@ export default function DashboardPage() {
       <div className="overview-columns">
         <section className="banking-panel overview-transactions" data-reveal="left">
           <div className="banking-panel-heading">
-            <div><p className="banking-eyebrow">ACCOUNT ACTIVITY</p><h2>Recent transactions</h2></div>
+            <div><p className="banking-eyebrow">Account activity</p><h2>Recent transactions</h2></div>
             <Link href="/dashboard/transactions">See all <AppIcon name="chevron" size={14} /></Link>
           </div>
           <div className="banking-transaction-list">
@@ -139,10 +152,28 @@ export default function DashboardPage() {
         <aside className="overview-side-column">
           <section className="banking-panel overview-spending" data-reveal="right">
             <div className="banking-panel-heading">
-              <div><p className="banking-eyebrow">{summaryMonthLabel}</p><h2>Spending snapshot</h2></div>
+              <div><p className="banking-eyebrow">Orbit Military Banking · simulated statement</p><h2>{summaryMonthLabel}</h2></div>
+              <label className="overview-statement-period">
+                <span className="visually-hidden">Statement period</span>
+                <select onChange={(event) => setSelectedSummaryMonth(event.target.value)} value={summaryMonth}>
+                  {availableMonths.map((month) => (
+                    <option key={month} value={month}>
+                      {new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" }).format(new Date(`${month}-01T12:00:00`))}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <Link href="/dashboard/transactions" aria-label="View spending transactions"><AppIcon name="chevron" size={15} /></Link>
             </div>
-            <div className="overview-spending-total"><strong><MoneyAmount amountCents={monthlySummary.spendingCents} /></strong><span>Outgoing</span></div>
+            <p className="overview-statement-account">{user} · Military Personal Checking · {maskAccountSuffix(checkingSuffix)} · {statementPeriod} · Active · USD</p>
+            <div className="overview-spending-total"><strong><MoneyAmount amountCents={monthlySummary.spendingCents} /></strong><span>Outgoing · {monthlySummary.outgoingCount}</span></div>
+            <div className="overview-statement-balances">
+              <div><span>Opening</span><b><MoneyAmount amountCents={monthlySummary.openingBalanceCents ?? 0} /></b></div>
+              <div><span>Income</span><b><MoneyAmount amountCents={monthlySummary.incomeCents} /></b></div>
+              <div><span>Credits · {monthlySummary.incomingCount}</span><b><MoneyAmount amountCents={monthlySummary.creditsCents} /></b></div>
+              <div><span>Debits · {monthlySummary.outgoingCount}</span><b><MoneyAmount amountCents={monthlySummary.debitsCents} /></b></div>
+              <div><span>Closing</span><b><MoneyAmount amountCents={monthlySummary.closingBalanceCents ?? balanceCents} /></b></div>
+            </div>
             <div className="overview-spending-bars" aria-label="Spending breakdown">
               {spendingCategories.map((category) => <span className={`${category.tone}-bar`} key={category.label} style={{ flex: category.amountCents }} />)}
             </div>
@@ -154,12 +185,13 @@ export default function DashboardPage() {
                 </div>
               ))}
             </div>
+            <p className="overview-statement-disclaimer">{monthlySummary.transactionCount} transactions · Simulated banking record, not an official statement.</p>
           </section>
 
           <section className="overview-card-gallery" aria-label="Explore Orbit card styles" data-reveal="scale">
             <div className="overview-card-gallery-heading">
-              <div><p className="banking-eyebrow">CARD EXPLORER</p><b>Discover your card style</b></div>
-              <span>4 STYLES</span>
+              <div><p className="banking-eyebrow">Card explorer</p><b>Discover your card style</b></div>
+                <span>4 styles</span>
             </div>
             <AnimatedCardStack user={user} />
             <div className="overview-card-actions">

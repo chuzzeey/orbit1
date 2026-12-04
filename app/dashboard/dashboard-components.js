@@ -84,10 +84,10 @@ export function AppIcon({ name, size = 18 }) {
 }
 
 const cardConcepts = [
-  { type: "discover", network: "DISCOVER" },
-  { type: "visa", network: "VISA" },
-  { type: "mastercard", network: "mastercard" },
-  { type: "orbit", network: "ORBIT" },
+  { type: "discover", network: "Discover" },
+  { type: "visa", network: "Visa" },
+  { type: "mastercard", network: "Mastercard" },
+  { type: "orbit", network: "Orbit" },
 ];
 
 export function AnimatedCardStack({ user, locked = false, className = "" }) {
@@ -102,7 +102,7 @@ export function AnimatedCardStack({ user, locked = false, className = "" }) {
     >
       {cardConcepts.map(({ type, network }) => (
         <div aria-hidden="true" className={`overview-demo-card overview-demo-card-${type}`} key={type}>
-          <div className="overview-demo-card-top"><span className="brand-mini-mark" /><b>orbit</b><span>DEBIT</span></div>
+          <div className="overview-demo-card-top"><span className="brand-mini-mark" /><b>orbit</b><span>Debit</span></div>
           <div className="overview-demo-card-chip-row">
             <span className="overview-demo-card-chip"><i /><i /><i /><i /></span>
             <span className="overview-demo-card-contactless">)))</span>
@@ -111,12 +111,12 @@ export function AnimatedCardStack({ user, locked = false, className = "" }) {
             <svg aria-hidden="true" viewBox="0 0 42 34">
               <path d="M5 4 21 10 37 4M5 10 21 16 37 10M5 16 21 22 37 16M12 30 30 25M12 25 30 30" />
             </svg>
-            <span>SERGEANT · E-5</span>
+            <span>Sergeant · E-5</span>
           </span>
           <div className="overview-demo-card-number">•••• &nbsp; •••• &nbsp; •••• &nbsp; {accountData.checkingSuffix}</div>
           <div className="overview-demo-card-footer">
-            <span className="overview-demo-card-holder">{user.toUpperCase()}<small>Cardholder</small></span>
-            <span className="overview-demo-card-expiry">08/29<small>VALID THRU</small></span>
+            <span className="overview-demo-card-holder">{user}<small>Cardholder</small></span>
+            <span className="overview-demo-card-expiry">08/29<small>Valid thru</small></span>
             <span className={`overview-network-mark overview-network-mark-${type}`}>
               {type === "mastercard" ? <><i /><i /><b>{network}</b></> : <><b>{network}</b>{type === "discover" && <i />}</>}
             </span>
@@ -147,7 +147,7 @@ export function MoneyAmount({ amountCents, className = "" }) {
 
 export function TransactionRow({ transaction, compact = false }) {
   const { balancesVisible } = useDashboard();
-  const amountCents = toMinorUnits(Math.abs(transaction.amount));
+  const amountCents = transaction.amountCents ?? toMinorUnits(Math.abs(transaction.amount));
   const direction = transaction.amount > 0 ? "Incoming" : "Outgoing";
   const merchant = getTransactionDisplayMerchant(transaction);
 

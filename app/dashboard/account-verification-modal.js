@@ -111,12 +111,12 @@ export default function AccountVerificationModal({ onClose, triggerRef }) {
           <X aria-hidden="true" size={17} />
         </button>
         <span className="account-otp-icon"><ShieldCheck aria-hidden="true" size={21} /></span>
-        <p className="banking-eyebrow">MILITARY ACCOUNT SECURITY</p>
+        <p className="banking-eyebrow">Military account security</p>
         <h2 id="account-otp-title">Restricted Account Information</h2>
         <p className="account-otp-description" id="account-otp-description">
           This account information is protected by military financial security protocols. Identity verification is required before the full account number can be accessed.
         </p>
-        <p className="account-otp-verification-label">VERIFICATION REQUIRED</p>
+        <p className="account-otp-verification-label">Verification required</p>
         <p className="account-otp-verification-copy">Enter the six digit security code for your registered mobile number.</p>
         <div aria-label="Six-digit one-time code" className="account-otp-inputs">
           {Array.from({ length: 6 }, (_, index) => (
@@ -139,7 +139,7 @@ export default function AccountVerificationModal({ onClose, triggerRef }) {
           ))}
         </div>
         <div className="account-otp-destination">
-          <span>REGISTERED PHONE NUMBER</span>
+          <span>Registered phone number</span>
           <b>+1 (***) ***-0148</b>
           <button
             aria-controls="account-otp-access-help"

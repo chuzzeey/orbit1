@@ -40,7 +40,7 @@ export default function AccountsPage() {
     <div className="banking-page accounts-page">
       <header className="banking-page-heading">
         <div>
-          <p className="banking-eyebrow">YOUR ORBIT PROFILE</p>
+          <p className="banking-eyebrow">Your Orbit profile</p>
           <h1>Accounts</h1>
           <p>A clear view of your balances and account details.</p>
         </div>
@@ -63,7 +63,7 @@ export default function AccountsPage() {
               <div className="account-route-card-header">
                 <span className="account-route-icon">{account.id === "checking" ? <AppIcon name="card" size={20} /> : <CreditCardReader aria-hidden="true" size={20} strokeWidth={1.7} />}</span>
                 <span className="account-route-brand"><span aria-hidden="true" className="brand-mini-mark" />orbit</span>
-                <span className="account-status-pill">{account.type.toUpperCase()}</span>
+                <span className="account-status-pill">{account.type}</span>
                 <button
                   aria-label={`${balanceVisible ? "Hide" : "Show"} ${account.type.toLowerCase()} balance`}
                   aria-pressed={!balanceVisible}
@@ -77,7 +77,7 @@ export default function AccountsPage() {
               </div>
               <Link className="account-route-card-link" href={`/dashboard/accounts/${account.id}`}>
                 <p className="account-route-name">{account.name}</p>
-                <span className="account-route-balance-label">AVAILABLE BALANCE</span>
+                <span className="account-route-balance-label">Available balance</span>
                 <strong aria-label={balanceVisible ? formatMinorUnits(balanceCentsForAccount) : `${account.type} balance hidden`}>
                   {balanceVisible ? formatMinorUnits(Math.round(balanceCentsForAccount * balanceProgress)) : "••••••"}
                 </strong>
@@ -94,7 +94,7 @@ export default function AccountsPage() {
 
       <section className="banking-panel account-details-panel accounts-overview-details" data-reveal="up">
         <div className="banking-panel-heading">
-          <div><p className="banking-eyebrow">ACCOUNT DETAILS</p><h2>At a glance</h2></div>
+          <div><p className="banking-eyebrow">Account details</p><h2>At a glance</h2></div>
           <span className="account-details-mark"><AppIcon name="help" size={17} /></span>
         </div>
         <dl>
