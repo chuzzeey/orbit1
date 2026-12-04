@@ -109,11 +109,13 @@ export default function DashboardLayout({ children }) {
     let active = true;
     let activeUserId = "";
     let activeRequestId = 0;
+    let initialSessionResolved = false;
     let supabase;
 
     function handleAuthSession(session) {
       if (!active) return;
       if (!session) {
+        if (!initialSessionResolved) return;
         if (signOutInProgressRef.current) return;
         activeUserId = "";
         activeRequestId += 1;
@@ -173,7 +175,7 @@ export default function DashboardLayout({ children }) {
               .order("account_type"),
             supabase
               .from("orbit_transactions")
-              .select("id, account_id, merchant, detail, category, transaction_date, transaction_time, amount_cents, created_at")
+              .select("id, reference_id, status, account_id, merchant, detail, category, transaction_date, transaction_time, amount_cents, created_at")
               .order("transaction_date", { ascending: false })
               .order("created_at", { ascending: false }),
             supabase
@@ -214,7 +216,8 @@ export default function DashboardLayout({ children }) {
       return undefined;
     }
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "INITIAL_SESSION") initialSessionResolved = true;
       handleAuthSession(session);
     });
     supabase.auth.getSession().then(({ data, error }) => {
@@ -252,7 +255,7 @@ export default function DashboardLayout({ children }) {
           .order("account_type"),
         supabase
           .from("orbit_transactions")
-          .select("id, account_id, merchant, detail, category, transaction_date, transaction_time, amount_cents, created_at")
+          .select("id, reference_id, status, account_id, merchant, detail, category, transaction_date, transaction_time, amount_cents, created_at")
           .order("transaction_date", { ascending: false })
           .order("created_at", { ascending: false }),
         supabase
@@ -293,6 +296,12 @@ export default function DashboardLayout({ children }) {
       }, scheduleFinancialRefresh)
       .on("postgres_changes", {
         event: "INSERT",
+        schema: "public",
+        table: "orbit_transactions",
+        filter: `user_id=eq.${authUserId}`,
+      }, scheduleFinancialRefresh)
+      .on("postgres_changes", {
+        event: "UPDATE",
         schema: "public",
         table: "orbit_transactions",
         filter: `user_id=eq.${authUserId}`,
@@ -498,11 +507,29 @@ export default function DashboardLayout({ children }) {
       throw new Error("The account action was submitted, but Supabase returned an invalid transaction record. Refresh before trying again.");
     }
 
+    const { data: receiptMetadata, error: receiptMetadataError } = await supabase
+      .from("orbit_transactions")
+      .select("reference_id, status")
+      .eq("id", result.transaction_id)
+      .single();
+    if (receiptMetadataError) {
+      throw new Error(`The demo activity was saved, but its receipt details could not be loaded: ${receiptMetadataError.message}`);
+    }
+    if (
+      typeof receiptMetadata?.reference_id !== "string"
+      || !/^ORB-[A-F0-9]{32}$/.test(receiptMetadata.reference_id)
+      || !["completed", "pending", "failed", "reversed"].includes(receiptMetadata.status)
+    ) {
+      throw new Error("The demo activity was saved, but Supabase returned invalid receipt metadata. Refresh before continuing.");
+    }
+
     const transaction = {
       id: result.transaction_id,
+      referenceId: receiptMetadata.reference_id,
       merchant: result.merchant,
       detail: result.detail,
       category: result.category,
+      status: receiptMetadata.status,
       accountId: accountData.accounts.find((account) => account.id === "checking").recordId,
       date: result.transaction_date,
       time: result.transaction_time,

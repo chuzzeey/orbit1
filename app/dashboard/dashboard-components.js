@@ -107,6 +107,12 @@ export function AnimatedCardStack({ user, locked = false, className = "" }) {
             <span className="overview-demo-card-chip"><i /><i /><i /><i /></span>
             <span className="overview-demo-card-contactless">)))</span>
           </div>
+          <span className="overview-demo-card-rank">
+            <svg aria-hidden="true" viewBox="0 0 42 34">
+              <path d="M5 4 21 10 37 4M5 10 21 16 37 10M5 16 21 22 37 16M12 30 30 25M12 25 30 30" />
+            </svg>
+            <span>SERGEANT · E-5</span>
+          </span>
           <div className="overview-demo-card-number">•••• &nbsp; •••• &nbsp; •••• &nbsp; {accountData.checkingSuffix}</div>
           <div className="overview-demo-card-footer">
             <span className="overview-demo-card-holder">{user.toUpperCase()}<small>Cardholder</small></span>

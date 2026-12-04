@@ -161,7 +161,6 @@ export default function TransactionsPage() {
             <button type="button" onClick={clearFilters}>Clear filters</button>
           </div>
         )}
-        <p className="banking-footnote">Illustrative activity only. This is not a statement or record of real transactions.</p>
       </section>
       <ScrollReveal />
     </div>

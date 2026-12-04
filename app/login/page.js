@@ -17,6 +17,36 @@ export default function LoginPage() {
   const requestAccessCloseRef = useRef(null);
 
   useEffect(() => {
+    let active = true;
+    let supabase;
+    try {
+      supabase = getSupabaseClient();
+    } catch (sessionError) {
+      setError(sessionError instanceof Error ? sessionError.message : "Supabase authentication is not configured.");
+      return undefined;
+    }
+
+    supabase.auth.getSession().then(({ data, error: sessionError }) => {
+      if (!active) return;
+      if (sessionError) {
+        setError("Could not restore your saved session. Sign in again to continue.");
+        return;
+      }
+      if (data.session) router.replace("/dashboard");
+    }).catch((sessionError) => {
+      if (active) {
+        setError(sessionError instanceof Error
+          ? `Could not restore your saved session: ${sessionError.message}`
+          : "Could not restore your saved session. Sign in again to continue.");
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  useEffect(() => {
     if (!requestAccessOpen) return undefined;
 
     const previousOverflow = document.body.style.overflow;

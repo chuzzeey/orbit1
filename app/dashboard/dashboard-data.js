@@ -44,9 +44,12 @@ export function normalizeFinancialRecords(accountRows, transactionRows, cardRows
     const amountCents = Number(row.amount_cents);
     if (
       typeof row.id !== "string"
+      || typeof row.reference_id !== "string"
+      || !/^ORB-[A-F0-9]{32}$/.test(row.reference_id)
       || typeof row.merchant !== "string"
       || typeof row.detail !== "string"
       || !["Card", "Bills", "Travel", "Transfer", "Income", "Adjustment"].includes(row.category)
+      || !["completed", "pending", "failed", "reversed"].includes(row.status)
       || typeof row.transaction_date !== "string"
       || !/^\d{4}-\d{2}-\d{2}$/.test(row.transaction_date)
       || typeof row.transaction_time !== "string"
@@ -60,9 +63,11 @@ export function normalizeFinancialRecords(accountRows, transactionRows, cardRows
 
     return {
       id: row.id,
+      referenceId: row.reference_id,
       merchant: row.merchant,
       detail: row.detail,
       category: row.category,
+      status: row.status,
       accountId: row.account_id,
       date: row.transaction_date,
       time: row.transaction_time,

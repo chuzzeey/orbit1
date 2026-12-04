@@ -2781,6 +2781,7 @@ h1, h2, h3 { font-family: var(--font-display); }
 .overview-card-gallery:hover,.overview-card-gallery:focus-within { translate: 0 -2px; border-color: #cad9bf; box-shadow: 0 12px 26px rgba(48,66,50,.08); }
 .cards-page-preview { display: flex; flex-direction: column; justify-content: center; padding: 20px; }
 .cards-page-preview .overview-card-stack { width: min(100%,460px); margin: 28px auto 10px; }
+.cards-page-preview .card-details-trigger { width: auto; min-width: 180px; align-self: center; margin-top: 12px; padding: 0 24px; }
 .cards-page-card-stack.is-locked .overview-demo-card { animation-play-state: paused; filter: saturate(.72); }
 .cards-page-lock-overlay { position: absolute; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 15px; color: #fff; background: rgba(18,39,30,.57); font-size: 11px; font-weight: 650; }
 .cards-page-caption { margin: 8px 0 0; color: #78877b; font-size: 8px; text-align: center; }
@@ -2835,6 +2836,9 @@ h1, h2, h3 { font-family: var(--font-display); }
 .overview-demo-card-chip i:nth-child(3) { border-bottom: 0; border-left: 0; border-radius: 0 8px 0 0; }
 .overview-demo-card-chip i:last-child { border-right: 0; border-bottom: 0; border-radius: 8px 0 0; }
 .overview-demo-card-contactless { color: #e3eadc; font: 300 15px var(--font-body); letter-spacing: -5px; transform: rotate(90deg); }
+.overview-demo-card-rank { position: absolute; top: 37%; right: 6%; display: grid; justify-items: center; gap: 1px; color: inherit; opacity: .7; }
+.overview-demo-card-rank svg { width: 31px; height: 25px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+.overview-demo-card-rank > span { font-size: 4px; font-weight: 700; letter-spacing: .45px; white-space: nowrap; }
 .overview-demo-card-number { color: inherit; font: 500 12px var(--font-display); letter-spacing: 1.3px; text-shadow: 0 1px 1px rgba(0,0,0,.12); }
 .overview-demo-card-footer { display: flex; align-items: flex-end; gap: 12px; color: inherit; font-size: 8px; letter-spacing: .65px; }
 .overview-demo-card-holder,.overview-demo-card-expiry { display: grid; gap: 3px; }
@@ -3230,17 +3234,6 @@ h1, h2, h3 { font-family: var(--font-display); }
 .account-not-found a,.transaction-not-found a { color: #5d7e51; font-size: 10px; font-weight: 600; }
 .banking-eyebrow a { color: #687e5e; }
 .banking-secondary-link { min-height: 36px; display: inline-flex; align-items: center; gap: 5px; padding: 0 11px; border: 1px solid #e2e8de; border-radius: 8px; color: #637a59; background: #fffefa; font-size: 9px; font-weight: 600; }
-.transaction-detail-panel { max-width: 760px; margin: 0 auto; padding: 0; overflow: hidden; }
-.transaction-detail-summary { display: grid; justify-items: center; padding: 30px 22px 24px; border-bottom: 1px solid #edf0e9; text-align: center; }
-.transaction-detail-icon { width: 48px; height: 48px; display: grid; place-items: center; margin-bottom: 15px; border-radius: 50%; color: #947550; background: #f6f0e7; }
-.transaction-detail-icon.incoming { color: #4c7950; background: #edf4e8; }
-.transaction-detail-summary .banking-eyebrow { margin-bottom: 5px; }
-.transaction-detail-summary h2 { max-width: 100%; margin: 0; overflow-wrap: anywhere; color: #334439; font: 650 19px var(--font-display); }
-.transaction-detail-summary > p:not(.banking-eyebrow) { margin: 6px 0 0; color: #88948b; font-size: 9px; }
-.transaction-detail-summary > strong { margin-top: 15px; color: #35473b; font: 650 27px var(--font-display); letter-spacing: -.7px; }
-.transaction-detail-status { margin-top: 10px; padding: 5px 8px; border: 1px solid #e6ebe2; border-radius: 99px; color: #7d897f; background: #fafbf8; font-size: 8px; }
-.transaction-detail-list { max-width: 530px; margin: 0 auto; padding: 10px 24px 18px; }
-
 .cards-page-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(270px,.9fr); align-items: center; gap: 20px; }
 .card-controls-panel h2,.profile-details-panel h2,.profile-preferences-panel h2 { margin: 0 0 7px; color: #34463a; font: 650 17px var(--font-display); }
 .card-controls-panel > p:not(.banking-eyebrow) { margin: 0; color: #849087; font-size: 9px; line-height: 1.55; }
@@ -3256,6 +3249,22 @@ h1, h2, h3 { font-family: var(--font-display); }
 .card-preview-disclosure,.profile-session-info { display: flex; align-items: flex-start; gap: 8px; margin-top: 13px; padding: 10px; border-radius: 8px; color: #7d8c77; background: #f6f8f2; }
 .card-preview-disclosure .app-icon,.profile-session-info > .app-icon { flex: 0 0 16px; }
 .card-preview-disclosure p { margin: 0; font-size: 8px; line-height: 1.5; }
+.card-pin-backdrop { position: fixed; inset: 0; z-index: 110; display: grid; place-items: center; padding: 18px; background: rgba(18,31,23,.54); backdrop-filter: blur(7px); }
+.card-pin-dialog { position: relative; width: min(390px,100%); padding: 25px; border: 1px solid #e1e8dd; border-radius: 15px; color: #34463a; background: #fffefa; box-shadow: 0 24px 70px rgba(13,27,19,.25); }
+.card-pin-close { position: absolute; top: 12px; right: 12px; width: 30px; height: 30px; border: 1px solid #e4e9e1; border-radius: 50%; color: #748176; background: #fff; font-size: 20px; line-height: 1; cursor: pointer; }
+.card-pin-icon { width: 39px; height: 39px; display: grid; place-items: center; border-radius: 11px; color: #5e7b54; background: #eef4e8; }
+.card-pin-dialog > .banking-eyebrow { margin: 14px 0 5px; color: #718969; font-size: 8px; }
+.card-pin-dialog h2 { margin: 0; color: #34463a; font: 650 19px var(--font-display); }
+.card-pin-description { margin: 7px 0 0; color: #7d897f; font-size: 10px; line-height: 1.5; }
+.card-pin-dialog form { display: grid; gap: 7px; margin-top: 17px; }
+.card-pin-dialog label { color: #657369; font-size: 9px; font-weight: 650; }
+.card-pin-inputs { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; }
+.card-pin-inputs input { width: 100%; min-height: 50px; padding: 0; border: 1px solid #dfe7dc; border-radius: 8px; outline: 0; color: #35483a; background: #fff; font: 600 18px var(--font-body); text-align: center; }
+.card-pin-inputs input:focus { border-color: #8ca681; box-shadow: 0 0 0 3px rgba(117,146,101,.13); }
+.card-pin-dialog .banking-submit-button { margin-top: 6px; }
+.card-pin-error { margin: 0; color: #a44d43; font-size: 9px; }
+.card-pin-cancel { display: block; margin: 10px auto 0; padding: 5px 10px; border: 0; color: #71806f; background: transparent; font: 600 9px var(--font-body); cursor: pointer; }
+.card-pin-close:disabled,.card-pin-cancel:disabled { opacity: .55; cursor: wait; }
 .card-details-panel { margin-top: 15px; }
 .card-details-panel dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 22px; margin: 0; }
 .card-details-panel dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid #edf0e9; }
@@ -3557,8 +3566,6 @@ h1, h2, h3 { font-family: var(--font-display); }
   }
   .account-otp-inputs { gap: 6px; }
   .account-otp-inputs input { height: 44px; font-size: 16px; }
-  .transaction-detail-summary { padding: 24px 15px 20px; }
-  .transaction-detail-list { padding: 8px 15px 14px; }
   .cards-page-grid { gap: 10px; }
   .cards-page-preview { padding: 14px; }
   .cards-page-preview .overview-card-stack { width: min(100%,400px); margin-top: 24px; }
@@ -4122,6 +4129,264 @@ h1, h2, h3 { font-family: var(--font-display); }
   .transaction-detail-list dd {
     font-size: 11px;
   }
+}
+
+.transaction-detail-page {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding-top: 12px;
+}
+.transaction-receipt-stage {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+}
+.transaction-receipt {
+  box-sizing: border-box;
+  width: min(100%,760px);
+  padding: 40px 50px 28px;
+  border: 1px solid #dfe4ea;
+  color: #202b39;
+  background: #fff;
+  box-shadow: 0 3px 14px rgba(26,42,61,.045);
+  font-family: var(--font-body);
+}
+.transaction-receipt-demo-banner {
+  margin-bottom: 22px;
+  padding: 8px 10px;
+  border-left: 3px solid #183451;
+  color: #183451;
+  background: #f3f5f7;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: .8px;
+  line-height: 1.4;
+}
+.transaction-receipt-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding-bottom: 18px;
+  color: #193450;
+}
+.transaction-receipt-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.transaction-receipt-wordmark .brand-mini-mark {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  box-shadow: inset 9px 0 0 #183451;
+}
+.transaction-receipt-wordmark strong {
+  color: #193450;
+  font: 750 25px/1 var(--font-display);
+  letter-spacing: -1px;
+}
+.transaction-receipt-brand > span {
+  color: #697586;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .8px;
+  text-align: right;
+}
+.transaction-receipt-divider {
+  width: 100%;
+  height: 1px;
+  background: #1c3857;
+}
+.transaction-receipt-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 24px 0 19px;
+}
+.transaction-receipt-heading > div:first-child > p {
+  margin: 0 0 5px;
+  color: #758195;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .9px;
+}
+.transaction-receipt-heading h1 {
+  margin: 0;
+  color: #192f4a;
+  font: 650 22px/1.3 var(--font-display);
+  letter-spacing: -.35px;
+}
+.transaction-receipt-status {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #647082;
+  font-size: 12px;
+  font-weight: 700;
+}
+.transaction-receipt-status.is-completed { color: #287044; }
+.transaction-receipt-status.is-pending { color: #916c24; }
+.transaction-receipt-status.is-failed { color: #a33e3e; }
+.transaction-receipt-status.is-reversed { color: #526882; }
+.transaction-receipt-amount {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 17px 0;
+  border-top: 1px solid #d9e0e7;
+  border-bottom: 1px solid #d9e0e7;
+}
+.transaction-receipt-amount > span {
+  color: #6a7685;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .75px;
+}
+.transaction-receipt-amount > strong {
+  color: #1c2f47;
+  font: 650 25px/1.2 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+.transaction-receipt-amount.is-incoming > strong { color: #287044; }
+.transaction-receipt-amount.is-outgoing > strong { color: #1c2f47; }
+.transaction-receipt-rows {
+  margin: 0;
+  padding: 8px 0 0;
+}
+.transaction-receipt-rows > div {
+  display: grid;
+  grid-template-columns: minmax(160px,.8fr) minmax(0,1.2fr);
+  gap: 20px;
+  padding: 13px 0;
+  border-bottom: 1px solid #e5e9ed;
+}
+.transaction-receipt-rows dt {
+  color: #687485;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.transaction-receipt-rows dd {
+  margin: 0;
+  color: #243248;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.transaction-receipt-footer {
+  padding-top: 20px;
+}
+.transaction-receipt-footer p {
+  max-width: 590px;
+  margin: 13px auto 8px;
+  color: #6d7886;
+  font-size: 9px;
+  line-height: 1.55;
+  text-align: center;
+}
+.transaction-receipt-footer > span {
+  display: block;
+  color: #87919d;
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: .35px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.transaction-receipt-actions {
+  width: min(100%,760px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 9px;
+}
+.transaction-receipt-actions button,
+.transaction-receipt-actions a {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 14px;
+  border: 1px solid #d4dce4;
+  color: #23415f;
+  background: #fff;
+  font: 600 10px var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+}
+.transaction-receipt-actions button:hover,
+.transaction-receipt-actions a:hover {
+  border-color: #8ca0b4;
+  background: #f7f9fb;
+}
+.transaction-receipt-action-message {
+  min-height: 16px;
+  margin: 0;
+  color: #53677d;
+  font-size: 10px;
+  text-align: center;
+}
+@media (max-width: 650px) {
+  .transaction-detail-page { padding: 0; }
+  .transaction-receipt { padding: 26px 20px 21px; }
+  .transaction-receipt-demo-banner { margin-bottom: 17px; font-size: 8px; }
+  .transaction-receipt-brand { align-items: flex-start; }
+  .transaction-receipt-brand > span { max-width: 115px; font-size: 8px; }
+  .transaction-receipt-heading { align-items: flex-start; flex-direction: column; gap: 12px; }
+  .transaction-receipt-heading h1 { font-size: 20px; }
+  .transaction-receipt-amount > strong { font-size: 22px; }
+  .transaction-receipt-rows > div { grid-template-columns: minmax(115px,.8fr) minmax(0,1.2fr); gap: 12px; padding: 11px 0; }
+  .transaction-receipt-rows dt,.transaction-receipt-rows dd { font-size: 10px; }
+  .transaction-receipt-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .transaction-receipt-actions button,.transaction-receipt-actions a { padding: 0 8px; font-size: 9px; }
+}
+@media print {
+  @page { margin: 14mm; }
+  html,body { background: #fff !important; }
+  body * { visibility: hidden !important; }
+  .transaction-receipt-stage,
+  .transaction-receipt-stage * { visibility: visible !important; }
+  .transaction-receipt-stage {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    display: block !important;
+    width: 100% !important;
+    padding: 0 !important;
+  }
+  .transaction-receipt {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: #fff !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .transaction-receipt-actions,
+  .transaction-receipt-action-message { display: none !important; }
+  .transaction-receipt-demo-banner,
+  .transaction-receipt-brand,
+  .transaction-receipt-heading h1,
+  .transaction-receipt-rows dt,
+  .transaction-receipt-rows dd,
+  .transaction-receipt-amount > span,
+  .transaction-receipt-amount > strong,
+  .transaction-receipt-footer p,
+  .transaction-receipt-footer > span { color: #202b39 !important; }
+  .transaction-receipt-status.is-completed { color: #287044 !important; }
+  .transaction-receipt-status.is-pending { color: #916c24 !important; }
+  .transaction-receipt-status.is-failed { color: #a33e3e !important; }
+  .transaction-receipt-status.is-reversed { color: #526882 !important; }
+  .transaction-receipt-amount.is-incoming > strong { color: #287044 !important; }
 }
 
 .activity-count {
@@ -4901,6 +5166,30 @@ h1, h2, h3 { font-family: var(--font-display); }
 .banking-app[data-theme="dark"] .card-preview-disclosure p {
   color: #b1c2b2;
 }
+.banking-app[data-theme="dark"] .card-pin-dialog {
+  border-color: #345240;
+  color: #edf4ed;
+  background: #11271b;
+}
+.banking-app[data-theme="dark"] .card-pin-close {
+  border-color: #345240;
+  color: #b8c8bc;
+  background: #183425;
+}
+.banking-app[data-theme="dark"] .card-pin-icon {
+  border: 1px solid #345240;
+  color: #c1d6b1;
+  background: #214331;
+}
+.banking-app[data-theme="dark"] .card-pin-dialog h2 { color: #edf4ed; }
+.banking-app[data-theme="dark"] .card-pin-description,
+.banking-app[data-theme="dark"] .card-pin-dialog label { color: #a0b2a5; }
+.banking-app[data-theme="dark"] .card-pin-inputs input {
+  border-color: #345240;
+  color: #edf4ed;
+  background: #183425;
+}
+.banking-app[data-theme="dark"] .card-pin-cancel { color: #b6caa9; }
 .banking-app[data-theme="dark"] .card-details-panel dl > div {
   border-bottom-color: #294536;
 }

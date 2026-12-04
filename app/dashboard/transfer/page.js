@@ -46,6 +46,15 @@ export default function TransferPage() {
   const [processing, setProcessing] = useState(false);
   const [verificationModalOpen, setVerificationModalOpen] = useState(false);
 
+  function selectPaymentType(nextCategory) {
+    if (category === nextCategory) return;
+    setCategory(nextCategory);
+    setPayee("");
+    setAmount("");
+    setMemo("");
+    setError("");
+  }
+
   function reviewPayment(event) {
     event.preventDefault();
     setError("");
@@ -113,7 +122,7 @@ export default function TransferPage() {
                     aria-pressed={category === option.value}
                     className={category === option.value ? "selected" : ""}
                     key={option.value}
-                    onClick={() => setCategory(option.value)}
+                    onClick={() => selectPaymentType(option.value)}
                     type="button"
                   >
                     <span><AppIcon name={option.icon} size={19} /></span>
