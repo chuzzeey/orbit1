@@ -8,7 +8,7 @@ import { formatTransactionDate, getTransactionDisplayDetail, getTransactionDispl
 
 export default function TransactionDetailPage() {
   const { transactionId } = useParams();
-  const { transactions } = useDashboard();
+  const { transactions, accountData } = useDashboard();
   const transaction = transactions.find((item) => String(item.id) === String(transactionId));
 
   if (!transaction) {
@@ -31,7 +31,7 @@ export default function TransactionDetailPage() {
         <div>
           <p className="banking-eyebrow"><Link href="/dashboard/transactions">TRANSACTIONS</Link> / DETAILS</p>
           <h1>Transaction details</h1>
-          <p>Everyday checking · {maskAccountSuffix("2048")}</p>
+          <p>Everyday checking · {maskAccountSuffix(accountData.checkingSuffix)}</p>
         </div>
         <Link className="banking-secondary-link" href="/dashboard/transactions"><AppIcon name="chevron" size={15} />All activity</Link>
       </header>
@@ -54,7 +54,7 @@ export default function TransactionDetailPage() {
           <div><dt>Date</dt><dd>{new Intl.DateTimeFormat("en-US", { year: "numeric", month: "long", day: "numeric" }).format(new Date(`${transaction.date}T12:00:00`))}</dd></div>
           <div><dt>Time</dt><dd>{transaction.time}</dd></div>
           <div><dt>Category</dt><dd>{transaction.category}</dd></div>
-          <div><dt>Account</dt><dd>Everyday checking · {maskAccountSuffix("2048")}</dd></div>
+          <div><dt>Account</dt><dd>Everyday checking · {maskAccountSuffix(accountData.checkingSuffix)}</dd></div>
           <div><dt>Reference</dt><dd>Not provided for this record</dd></div>
         </dl>
       </section>

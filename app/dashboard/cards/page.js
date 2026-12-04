@@ -6,7 +6,7 @@ import { maskAccountSuffix } from "../dashboard-data";
 import ScrollReveal from "../../scroll-reveal";
 
 export default function CardsPage() {
-  const { cardLocked, setCardLocked, user } = useDashboard();
+  const { cardLocked, setCardLocked, user, accountData } = useDashboard();
 
   return (
     <div className="banking-page cards-page">
@@ -46,14 +46,21 @@ export default function CardsPage() {
 
       <section className="banking-panel card-details-panel" data-reveal="up">
         <div className="banking-panel-heading">
-          <div><p className="banking-eyebrow">CARD DETAILS</p><h2>Linked account</h2></div>
+          <div><p className="banking-eyebrow">ACCOUNT CARDS</p><h2>Linked cards</h2></div>
         </div>
-        <dl>
-          <div data-reveal="left" data-reveal-delay="1"><dt>Card type</dt><dd>Debit concept</dd></div>
-          <div data-reveal="left" data-reveal-delay="2"><dt>Cardholder</dt><dd>{user}</dd></div>
-          <div data-reveal="left" data-reveal-delay="3"><dt>Account</dt><dd>Everyday checking · {maskAccountSuffix("2048")}</dd></div>
-          <div data-reveal="left" data-reveal-delay="4"><dt>Card status</dt><dd>{cardLocked ? "Display locked" : "Illustration only"}</dd></div>
-        </dl>
+        {accountData.cards.length ? (
+          <dl>
+            {accountData.cards.map((card, index) => {
+              const linkedAccount = accountData.accounts.find((account) => account.recordId === card.account_id);
+              return (
+                <div data-reveal="left" data-reveal-delay={String(index + 1)} key={card.id}>
+                  <dt>{card.card_name}</dt>
+                  <dd>{card.network} · •••• {card.card_suffix} · {linkedAccount?.name || "Account"} · {card.status}</dd>
+                </div>
+              );
+            })}
+          </dl>
+        ) : <p>No cards are currently linked to your accounts.</p>}
       </section>
       <ScrollReveal />
     </div>

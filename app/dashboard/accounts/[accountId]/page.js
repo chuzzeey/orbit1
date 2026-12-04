@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AppIcon, MoneyAmount, TransactionRow } from "../../dashboard-components";
 import { useDashboard } from "../../dashboard-context";
-import { accountHolderName, accounts, demoRoutingNumber, maskAccountSuffix, savingsBalanceCents } from "../../dashboard-data";
+import { maskAccountSuffix } from "../../dashboard-data";
 
 function CopyableDetailRow({ label, value, field, copiedField, onCopy }) {
   const isCopied = copiedField === field;
@@ -36,7 +36,7 @@ function CopyableDetailRow({ label, value, field, copiedField, onCopy }) {
 
 export default function AccountDetailPage() {
   const { accountId } = useParams();
-  const { balanceCents, transactions } = useDashboard();
+  const { balanceCents, transactions, accountData, user } = useDashboard();
   const [copiedField, setCopiedField] = useState("");
   const [copyError, setCopyError] = useState("");
   const [accountNumberModalOpen, setAccountNumberModalOpen] = useState(false);
@@ -49,7 +49,7 @@ export default function AccountDetailPage() {
   const accountNumberTriggerRef = useRef(null);
   const accountNumberModalCloseRef = useRef(null);
   const otpInputRefs = useRef([]);
-  const account = accounts.find((item) => item.id === accountId);
+  const account = accountData.accounts.find((item) => item.id === accountId);
 
   useEffect(() => () => {
     if (copyTimer.current) window.clearTimeout(copyTimer.current);
@@ -84,10 +84,8 @@ export default function AccountDetailPage() {
   }
 
   const isChecking = account.id === "checking";
-  const accountTransactions = isChecking
-    ? transactions
-    : transactions.filter((transaction) => transaction.category === "Transfer" && transaction.detail.toLowerCase().includes("from savings"));
-  const currentBalanceCents = isChecking ? balanceCents : savingsBalanceCents;
+  const accountTransactions = transactions.filter((transaction) => transaction.accountId === account.recordId);
+  const currentBalanceCents = isChecking ? balanceCents : accountData.savingsBalanceCents;
 
   async function copyAccountDetail(field, value) {
     if (copyTimer.current) window.clearTimeout(copyTimer.current);
@@ -214,7 +212,7 @@ export default function AccountDetailPage() {
         <section className="banking-panel account-detail-information">
           <div className="banking-panel-heading"><div><p className="banking-eyebrow">ACCOUNT INFORMATION</p><h2>Details</h2></div></div>
           <dl>
-            <CopyableDetailRow copiedField={copiedField} field="account-holder" label="Account holder" onCopy={copyAccountDetail} value={accountHolderName} />
+            <CopyableDetailRow copiedField={copiedField} field="account-holder" label="Account holder" onCopy={copyAccountDetail} value={user} />
             <CopyableDetailRow copiedField={copiedField} field="bank-name" label="Bank name" onCopy={copyAccountDetail} value="Orbit Armed Forces Bank" />
             <div>
               <dt>Account number</dt>
@@ -243,7 +241,7 @@ export default function AccountDetailPage() {
                 </svg>
               </dd>
             </div>
-            <CopyableDetailRow copiedField={copiedField} field="routing-number" label="Routing number" onCopy={copyAccountDetail} value={demoRoutingNumber} />
+            <CopyableDetailRow copiedField={copiedField} field="routing-number" label="Routing number" onCopy={copyAccountDetail} value={accountData.demoRoutingNumber} />
             <div><dt>Currency</dt><dd>United States dollar (USD)</dd></div>
             <div><dt>Available balance</dt><dd><MoneyAmount amountCents={currentBalanceCents} /></dd></div>
             <div><dt>Account status</dt><dd>Active</dd></div>

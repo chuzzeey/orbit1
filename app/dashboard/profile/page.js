@@ -27,7 +27,7 @@ function decodeImageFile(file) {
 }
 
 export default function ProfilePage() {
-  const { user, profileImage, setProfileImage, balancesVisible, setBalancesVisible, updateDisplayName } = useDashboard();
+  const { user, profileImage, setProfileImage, balancesVisible, setBalancesVisible, updateDisplayName, requestSignOut } = useDashboard();
   const photoInputRef = useRef(null);
   const [name, setName] = useState(user);
   const [profileFields, setProfileFields] = useState({
@@ -243,6 +243,15 @@ export default function ProfilePage() {
           </section>
         </aside>
       </div>
+      <button
+        aria-haspopup="dialog"
+        className="profile-mobile-signout"
+        onClick={(event) => requestSignOut(event.currentTarget)}
+        type="button"
+      >
+        <AppIcon name="logout" size={16} />
+        Sign out
+      </button>
       <ScrollReveal />
     </div>
   );

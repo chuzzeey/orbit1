@@ -33,7 +33,7 @@ const paymentNouns = {
 
 export default function TransferPage() {
   const router = useRouter();
-  const { balanceCents, recordDemoPayment } = useDashboard();
+  const { balanceCents, accountData, recordDemoPayment } = useDashboard();
   const submissionLock = useRef(false);
   const [category, setCategory] = useState("Transfer");
   const [payee, setPayee] = useState("");
@@ -63,7 +63,7 @@ export default function TransferPage() {
     setReviewing(true);
   }
 
-  function confirmPayment() {
+  async function confirmPayment() {
     if (submissionLock.current || processing) return;
 
     const amountCents = parseAmountToMinorUnits(amount);
@@ -77,16 +77,12 @@ export default function TransferPage() {
     setProcessing(true);
     setError("");
     try {
-      recordDemoPayment({ payee: payee.trim(), amountCents, category, memo: memo.trim() });
+      await recordDemoPayment({ payee: payee.trim(), amountCents, category, memo: memo.trim() });
       router.push("/dashboard/transactions");
     } catch (caughtError) {
       submissionLock.current = false;
       setProcessing(false);
-      if (caughtError instanceof RangeError || caughtError instanceof TypeError) {
-        setError(caughtError.message);
-        return;
-      }
-      throw caughtError;
+      setError(caughtError instanceof Error ? caughtError.message : "Could not save this account activity. Try again.");
     }
   }
 
@@ -126,7 +122,7 @@ export default function TransferPage() {
 
               <div className="transfer-source-account">
                 <span className="transfer-source-icon"><AppIcon name="card" size={19} /></span>
-                <span><small>FROM</small><b>Everyday checking · {maskAccountSuffix("2048")}</b></span>
+                <span><small>FROM</small><b>Everyday checking · {maskAccountSuffix(accountData.checkingSuffix)}</b></span>
                 <span className="transfer-source-balance"><MoneyAmount amountCents={balanceCents} /></span>
               </div>
 
@@ -158,7 +154,7 @@ export default function TransferPage() {
               <p className="transfer-review-amount">{formatMinorUnits(parseAmountToMinorUnits(amount) || 0)}</p>
               <dl className="transfer-review-details">
                 <div><dt>{recipientLabels[category]}</dt><dd>{payee}</dd></div>
-                <div><dt>From</dt><dd>Everyday checking · {maskAccountSuffix("2048")}</dd></div>
+                <div><dt>From</dt><dd>Everyday checking · {maskAccountSuffix(accountData.checkingSuffix)}</dd></div>
                 {memo && <div><dt>Note</dt><dd>{memo}</dd></div>}
                 <div><dt>Expected result</dt><dd>The account balance and activity will update.</dd></div>
               </dl>
@@ -176,7 +172,7 @@ export default function TransferPage() {
             <div className="transfer-balance-brand"><span className="brand-mini-mark" /><b>orbit<small>EVERYDAY CHECKING</small></b></div>
             <span className="transfer-balance-label">AVAILABLE BALANCE</span>
             <strong><MoneyAmount amountCents={balanceCents} /></strong>
-            <small>Everyday checking · {maskAccountSuffix("2048")}</small>
+            <small>Everyday checking · {maskAccountSuffix(accountData.checkingSuffix)}</small>
             <span className="transfer-balance-icon"><AppIcon name="transfer" size={20} /></span>
           </section>
           <section className="banking-panel transfer-how-panel" data-reveal="right" data-reveal-delay="1">

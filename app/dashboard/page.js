@@ -5,7 +5,7 @@ import { ArrowDownLeft, ArrowLeftRight, CreditCard, CreditCardReader, Plus, Repe
 import { useEffect, useState } from "react";
 import { AnimatedCardStack, AppIcon, MoneyAmount, TransactionRow } from "./dashboard-components";
 import { useDashboard } from "./dashboard-context";
-import { getMonthlySummary, maskAccountSuffix, savingsBalanceCents } from "./dashboard-data";
+import { getMonthlySummary, maskAccountSuffix } from "./dashboard-data";
 import ScrollReveal from "../scroll-reveal";
 
 const spendingCategoryStyles = {
@@ -15,9 +15,14 @@ const spendingCategoryStyles = {
 };
 
 export default function DashboardPage() {
-  const { user, balanceCents, balancesVisible, setBalancesVisible, transactions } = useDashboard();
+  const { user, balanceCents, balancesVisible, setBalancesVisible, transactions, accountData } = useDashboard();
+  const { savingsBalanceCents, checkingSuffix, savingsSuffix, accounts } = accountData;
   const recentTransactions = transactions.slice(0, 5);
-  const monthlySummary = getMonthlySummary(transactions);
+  const summaryMonth = transactions[0]?.date.slice(0, 7) || new Date().toISOString().slice(0, 7);
+  const monthlySummary = getMonthlySummary(transactions, summaryMonth);
+  const summaryMonthLabel = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" })
+    .format(new Date(`${summaryMonth}-01T12:00:00`))
+    .toUpperCase();
   const totalAssetsCents = balanceCents + savingsBalanceCents;
   const [animatedTotalCents, setAnimatedTotalCents] = useState(0);
   const spendingCategories = Object.entries(monthlySummary.spendingByCategoryCents).map(([category, amountCents]) => ({
@@ -55,7 +60,7 @@ export default function DashboardPage() {
         <section className="overview-total-assets" aria-label="Total account balances">
           <div className="overview-assets-heading">
             <span className="overview-assets-brand"><span className="brand-mini-mark" />ORBIT OVERVIEW</span>
-            <span className="overview-assets-unit">USD <i /> 2 ACCOUNTS</span>
+            <span className="overview-assets-unit">USD <i /> {accounts.length} ACCOUNTS</span>
           </div>
           <p className="overview-assets-label">Total across your accounts</p>
           <div className="overview-assets-amount-row">
@@ -86,13 +91,13 @@ export default function DashboardPage() {
           </div>
           <Link className="overview-account-row" href="/dashboard/accounts/checking">
             <span className="overview-row-icon checking-row-icon"><AppIcon name="accounts" size={18} /></span>
-            <span className="overview-row-name"><b>Everyday checking</b><small>Checking · {maskAccountSuffix("2048")}</small></span>
+            <span className="overview-row-name"><b>Everyday checking</b><small>Checking · {maskAccountSuffix(checkingSuffix)}</small></span>
             <strong><MoneyAmount amountCents={balanceCents} /></strong>
             <AppIcon name="chevron" size={15} />
           </Link>
           <Link className="overview-account-row" href="/dashboard/accounts/savings">
             <span className="overview-row-icon savings-row-icon"><CreditCardReader aria-hidden="true" size={18} strokeWidth={1.7} /></span>
-            <span className="overview-row-name"><b>Orbit savings</b><small>Savings · {maskAccountSuffix("7302")}</small></span>
+            <span className="overview-row-name"><b>Orbit savings</b><small>Savings · {maskAccountSuffix(savingsSuffix)}</small></span>
             <strong><MoneyAmount amountCents={savingsBalanceCents} /></strong>
             <AppIcon name="chevron" size={15} />
           </Link>
@@ -134,7 +139,7 @@ export default function DashboardPage() {
         <aside className="overview-side-column">
           <section className="banking-panel overview-spending" data-reveal="right">
             <div className="banking-panel-heading">
-              <div><p className="banking-eyebrow">AUGUST 2026</p><h2>Spending snapshot</h2></div>
+              <div><p className="banking-eyebrow">{summaryMonthLabel}</p><h2>Spending snapshot</h2></div>
               <Link href="/dashboard/transactions" aria-label="View spending transactions"><AppIcon name="chevron" size={15} /></Link>
             </div>
             <div className="overview-spending-total"><strong><MoneyAmount amountCents={monthlySummary.spendingCents} /></strong><span>Outgoing</span></div>

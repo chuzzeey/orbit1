@@ -6,10 +6,10 @@ import { useDashboard } from "../dashboard-context";
 import { maskAccountSuffix } from "../dashboard-data";
 import ScrollReveal from "../../scroll-reveal";
 
-const transactionTypes = ["All types", "Card", "Bills", "Travel", "Transfer", "Income"];
+const transactionTypes = ["All types", "Card", "Bills", "Travel", "Transfer", "Income", "Adjustment"];
 
 export default function TransactionsPage() {
-  const { transactions } = useDashboard();
+  const { transactions, accountData } = useDashboard();
   const [query, setQuery] = useState("");
   const [type, setType] = useState("All types");
   const [direction, setDirection] = useState("all");
@@ -31,8 +31,8 @@ export default function TransactionsPage() {
         return matchesQuery && matchesType && matchesDirection && matchesStart && matchesEnd;
       })
       .sort((a, b) => sortOrder === "newest"
-        ? b.date.localeCompare(a.date) || b.id - a.id
-        : a.date.localeCompare(b.date) || a.id - b.id);
+        ? b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)
+        : a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
   }, [transactions, query, type, direction, startDate, endDate, sortOrder]);
 
   useEffect(() => {
@@ -67,7 +67,7 @@ export default function TransactionsPage() {
 
       <section className="banking-panel activity-panel" data-reveal="up">
         <div className="activity-panel-heading" data-reveal="left">
-          <div><h2>Everyday checking</h2><p>{maskAccountSuffix("2048")} <span>·</span> Illustrative activity</p></div>
+          <div><h2>Everyday checking</h2><p>{maskAccountSuffix(accountData.checkingSuffix)} <span>·</span> Illustrative activity</p></div>
           <span className="account-status-pill"><i />ACCOUNT ACTIVITY</span>
         </div>
 

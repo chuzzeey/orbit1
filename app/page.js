@@ -363,7 +363,6 @@ export default function Home() {
               <h2>Help &amp; support</h2>
               <a href="#faq">Frequently asked questions</a>
               <a href="#faq">Contact &amp; enquiries</a>
-              <a href="mailto:identity@orbitbank.com">identity@orbitbank.com</a>
               <a href="#faq">Privacy &amp; security</a>
               <a href="#faq">Accessibility</a>
             </div>

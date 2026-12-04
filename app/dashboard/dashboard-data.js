@@ -1,28 +1,104 @@
-export const initialTransactions = [
-  { id: 1, merchant: "Base Commissary", detail: "Groceries · Card ending 2048", category: "Card", date: "2026-08-30", time: "9:42 AM", amount: -214.68 },
-  { id: 2, merchant: "DTS Travel", detail: "Travel · Card ending 2048", category: "Travel", date: "2026-08-29", time: "6:18 PM", amount: -389.45 },
-  { id: 3, merchant: "Base Housing Utilities", detail: "Monthly utility bill", category: "Bills", date: "2026-08-28", time: "10:05 AM", amount: -148.72 },
-  { id: 4, merchant: "Marine Corps savings transfer", detail: "Internal transfer · from savings", category: "Transfer", date: "2026-08-27", time: "3:24 PM", amount: 650 },
-  { id: 5, merchant: "DFAS MIL PAY", detail: "U.S. Marine Corps · Active-duty pay", category: "Income", date: "2026-08-26", time: "8:16 AM", amount: 5126.4 },
-  { id: 6, merchant: "On-base housing", detail: "Monthly housing payment", category: "Bills", date: "2026-08-24", time: "7:30 AM", amount: -1725 },
-  { id: 7, merchant: "Base Shuttle Pass", detail: "Transport · Card ending 2048", category: "Card", date: "2026-08-22", time: "8:03 AM", amount: -42 },
-  { id: 8, merchant: "Exchange Food Court", detail: "Dining · Card ending 2048", category: "Card", date: "2026-08-20", time: "1:12 PM", amount: -27.5 },
-  { id: 9, merchant: "Semper Fit Membership", detail: "Monthly fitness membership", category: "Card", date: "2026-08-18", time: "12:00 AM", amount: -39.95 },
-  { id: 10, merchant: "Uniform & Gear Shop", detail: "Marine gear · Card ending 2048", category: "Card", date: "2026-08-16", time: "4:28 PM", amount: -214.8 },
-];
-
 export const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-export const accountHolderName = "Bryon Anthony";
-export const demoRoutingNumber = "256074974";
-export const checkingBalanceCents = 284065;
-export const savingsBalanceCents = 125000000;
-export const savingsGoalCents = 245000;
-export const savingsGoalTargetCents = 300000;
 
-export const accounts = [
-  { id: "checking", name: "Everyday checking", type: "Checking", suffix: "2048", currency: "USD", balanceCents: checkingBalanceCents },
-  { id: "savings", name: "Orbit savings", type: "Savings", suffix: "7302", currency: "USD", balanceCents: savingsBalanceCents },
-];
+export function normalizeFinancialRecords(accountRows, transactionRows, cardRows) {
+  if (!Array.isArray(accountRows) || !Array.isArray(transactionRows) || !Array.isArray(cardRows)) {
+    throw new Error("Supabase returned an invalid account data response.");
+  }
+
+  const accounts = accountRows.map((row) => {
+    const balanceCents = Number(row.balance_cents);
+    if (
+      !row.id
+      || !["checking", "savings"].includes(row.account_type)
+      || typeof row.display_name !== "string"
+      || typeof row.account_suffix !== "string"
+      || !/^\d{4}$/.test(row.account_suffix)
+      || typeof row.routing_number !== "string"
+      || !/^\d{9}$/.test(row.routing_number)
+      || row.currency !== "USD"
+      || !Number.isSafeInteger(balanceCents)
+      || balanceCents < 0
+    ) {
+      throw new Error("Supabase returned an invalid account record.");
+    }
+
+    return {
+      id: row.account_type,
+      recordId: row.id,
+      name: row.display_name,
+      type: row.account_type === "checking" ? "Checking" : "Savings",
+      suffix: row.account_suffix,
+      currency: row.currency,
+      balanceCents,
+      routingNumber: row.routing_number,
+    };
+  });
+
+  const checking = accounts.find((account) => account.id === "checking");
+  const savings = accounts.find((account) => account.id === "savings");
+  if (!checking || !savings || accounts.length !== 2) {
+    throw new Error("Supabase account data must contain checking and savings accounts.");
+  }
+
+  const transactions = transactionRows.map((row) => {
+    const amountCents = Number(row.amount_cents);
+    if (
+      typeof row.id !== "string"
+      || typeof row.merchant !== "string"
+      || typeof row.detail !== "string"
+      || !["Card", "Bills", "Travel", "Transfer", "Income", "Adjustment"].includes(row.category)
+      || typeof row.transaction_date !== "string"
+      || !/^\d{4}-\d{2}-\d{2}$/.test(row.transaction_date)
+      || typeof row.transaction_time !== "string"
+      || typeof row.created_at !== "string"
+      || typeof row.account_id !== "string"
+      || !Number.isSafeInteger(amountCents)
+      || amountCents === 0
+    ) {
+      throw new Error("Supabase returned an invalid transaction record.");
+    }
+
+    return {
+      id: row.id,
+      merchant: row.merchant,
+      detail: row.detail,
+      category: row.category,
+      accountId: row.account_id,
+      date: row.transaction_date,
+      time: row.transaction_time,
+      createdAt: row.created_at,
+      amount: amountCents / 100,
+    };
+  });
+
+  const cards = cardRows.map((row) => {
+    if (
+      typeof row.id !== "string"
+      || typeof row.account_id !== "string"
+      || typeof row.card_name !== "string"
+      || typeof row.cardholder_name !== "string"
+      || typeof row.card_suffix !== "string"
+      || !/^\d{4}$/.test(row.card_suffix)
+      || !["ORBIT", "VISA", "MASTERCARD", "DISCOVER"].includes(row.network)
+      || !["active", "locked"].includes(row.status)
+    ) {
+      throw new Error("Supabase returned an invalid card record.");
+    }
+
+    return row;
+  });
+
+  return {
+    checkingBalanceCents: checking.balanceCents,
+    savingsBalanceCents: savings.balanceCents,
+    checkingSuffix: checking.suffix,
+    savingsSuffix: savings.suffix,
+    demoRoutingNumber: checking.routingNumber,
+    accounts,
+    transactions,
+    cards,
+  };
+}
 
 export function maskAccountSuffix(suffix) {
   const visibleDigits = String(suffix).slice(-4);
@@ -45,14 +121,17 @@ export function formatMinorUnits(amountCents) {
 }
 
 export function getTransactionDisplayDetail(transaction) {
-  return transaction.detail.replace(" · Card ending 2048", " · Debit card · 2048");
+  return transaction.detail.replace(" · Card ending ", " · Debit card · ");
 }
 
 export function getTransactionDisplayMerchant(transaction) {
+  if (transaction.category === "Adjustment") {
+    return transaction.amount > 0 ? "Balance added" : "Balance withdrawn";
+  }
   return transaction.merchant;
 }
 
-export function getMonthlySummary(transactions, month = "2026-08") {
+export function getMonthlySummary(transactions, month = new Date().toISOString().slice(0, 7)) {
   const summary = {
     incomeCents: 0,
     spendingCents: 0,

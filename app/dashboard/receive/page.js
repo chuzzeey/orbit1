@@ -3,9 +3,12 @@
 import Link from "next/link";
 import { AppIcon } from "../dashboard-components";
 import { maskAccountSuffix } from "../dashboard-data";
+import { useDashboard } from "../dashboard-context";
 import ScrollReveal from "../../scroll-reveal";
 
 export default function ReceivePage() {
+  const { accountData } = useDashboard();
+
   return (
     <div className="banking-page receive-page">
       <header className="banking-page-heading">
@@ -25,7 +28,7 @@ export default function ReceivePage() {
           <p className="receive-description">This concept represents personal checking for one service member—not a public account. Orbit is not connected to a bank, so it cannot receive payments.</p>
           <div className="receive-reference" data-reveal="up">
             <span>Everyday checking</span>
-            <strong>{maskAccountSuffix("2048")}</strong>
+            <strong>{maskAccountSuffix(accountData.checkingSuffix)}</strong>
             <small>Personal account concept · USD</small>
           </div>
           <div className="receive-pay-source" data-reveal="right" data-reveal-delay="1">

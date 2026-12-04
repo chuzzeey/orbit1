@@ -5,14 +5,14 @@ import { CreditCardReader, Eye, EyeOff, TrendingUp } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AppIcon } from "../dashboard-components";
 import { useDashboard } from "../dashboard-context";
-import { accountHolderName, accounts, formatMinorUnits, maskAccountSuffix, savingsBalanceCents } from "../dashboard-data";
+import { formatMinorUnits, maskAccountSuffix } from "../dashboard-data";
 import ScrollReveal from "../../scroll-reveal";
 
 export default function AccountsPage() {
-  const { balanceCents } = useDashboard();
+  const { balanceCents, accountData, user } = useDashboard();
   const [visibleBalances, setVisibleBalances] = useState({ checking: true, savings: true });
   const [balanceProgress, setBalanceProgress] = useState(0);
-  const accountBalances = { checking: balanceCents, savings: savingsBalanceCents };
+  const accountBalances = { checking: balanceCents, savings: accountData.savingsBalanceCents };
 
   useEffect(() => {
     setBalanceProgress(0);
@@ -48,7 +48,7 @@ export default function AccountsPage() {
       </header>
 
       <section className="account-route-grid" aria-label="Accounts">
-        {accounts.map((account) => {
+        {accountData.accounts.map((account) => {
           const balanceVisible = visibleBalances[account.id];
           const balanceCentsForAccount = accountBalances[account.id];
           const BalanceVisibilityIcon = balanceVisible ? Eye : EyeOff;
@@ -98,7 +98,7 @@ export default function AccountsPage() {
           <span className="account-details-mark"><AppIcon name="help" size={17} /></span>
         </div>
         <dl>
-          <div data-reveal="right" data-reveal-delay="1"><dt>Account holder</dt><dd>{accountHolderName}</dd></div>
+          <div data-reveal="right" data-reveal-delay="1"><dt>Account holder</dt><dd>{user}</dd></div>
           <div data-reveal="right" data-reveal-delay="2"><dt>Currency</dt><dd>U.S. dollars (USD)</dd></div>
           <div data-reveal="right" data-reveal-delay="3"><dt>Identifiers</dt><dd>Masked for privacy</dd></div>
           <div data-reveal="right" data-reveal-delay="4"><dt>View</dt><dd>Account overview</dd></div>

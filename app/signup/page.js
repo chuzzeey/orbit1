@@ -34,7 +34,6 @@ export default function SignupPage() {
 
       <footer className="auth-footer">
         <Link href="/">← Back to Orbit home</Link>
-        <a href="mailto:identity@orbitbank.com">identity@orbitbank.com</a>
       </footer>
     </div>
   );

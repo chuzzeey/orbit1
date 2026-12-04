@@ -91,6 +91,7 @@ const cardConcepts = [
 ];
 
 export function AnimatedCardStack({ user, locked = false, className = "" }) {
+  const { accountData } = useDashboard();
   const classNames = ["overview-card-stack", className, locked ? "is-locked" : ""].filter(Boolean).join(" ");
 
   return (
@@ -106,7 +107,7 @@ export function AnimatedCardStack({ user, locked = false, className = "" }) {
             <span className="overview-demo-card-chip"><i /><i /><i /><i /></span>
             <span className="overview-demo-card-contactless">)))</span>
           </div>
-          <div className="overview-demo-card-number">•••• &nbsp; •••• &nbsp; •••• &nbsp; 2048</div>
+          <div className="overview-demo-card-number">•••• &nbsp; •••• &nbsp; •••• &nbsp; {accountData.checkingSuffix}</div>
           <div className="overview-demo-card-footer">
             <span className="overview-demo-card-holder">{user.toUpperCase()}<small>Cardholder</small></span>
             <span className="overview-demo-card-expiry">08/29<small>VALID THRU</small></span>

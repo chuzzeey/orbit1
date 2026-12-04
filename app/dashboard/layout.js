@@ -6,7 +6,7 @@ import { ArrowLeft, Bell, Moon, Sun, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AppIcon, TransactionRow } from "./dashboard-components";
 import { DashboardContext } from "./dashboard-context";
-import { checkingBalanceCents, initialTransactions } from "./dashboard-data";
+import { normalizeFinancialRecords } from "./dashboard-data";
 import { getSupabaseClient } from "../../lib/supabase-client";
 
 const navigationGroups = [
@@ -38,17 +38,6 @@ const mobileNavigation = [
   { href: "/dashboard/profile", label: "Profile", icon: "profile" },
 ];
 
-function isStoredTransaction(transaction) {
-  return transaction
-    && (typeof transaction.id === "number" || typeof transaction.id === "string")
-    && typeof transaction.merchant === "string"
-    && typeof transaction.detail === "string"
-    && typeof transaction.category === "string"
-    && /^\d{4}-\d{2}-\d{2}$/.test(transaction.date)
-    && typeof transaction.time === "string"
-    && Number.isFinite(transaction.amount);
-}
-
 function isStoredProfileImage(value) {
   return value === undefined
     || value === ""
@@ -57,13 +46,9 @@ function isStoredProfileImage(value) {
       && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value));
 }
 
-function isStoredPreviewState(value) {
+function isStoredDashboardPreferences(value) {
   return value
     && value.version === 1
-    && Number.isSafeInteger(value.balanceCents)
-    && value.balanceCents >= 0
-    && Array.isArray(value.transactions)
-    && value.transactions.every(isStoredTransaction)
     && typeof value.cardLocked === "boolean"
     && isStoredProfileImage(value.profileImage);
 }
@@ -82,8 +67,9 @@ export default function DashboardLayout({ children }) {
   const [authorized, setAuthorized] = useState(false);
   const [sessionError, setSessionError] = useState("");
   const [stateLoaded, setStateLoaded] = useState(false);
-  const [balanceCents, setBalanceCents] = useState(checkingBalanceCents);
-  const [transactions, setTransactions] = useState(initialTransactions);
+  const [balanceCents, setBalanceCents] = useState(0);
+  const [transactions, setTransactions] = useState([]);
+  const [accountData, setAccountData] = useState(null);
   const [cardLocked, setCardLocked] = useState(false);
   const [profileImage, setProfileImage] = useState("");
   const [balancesVisible, setBalancesVisible] = useState(true);
@@ -122,6 +108,7 @@ export default function DashboardLayout({ children }) {
   useEffect(() => {
     let active = true;
     let activeUserId = "";
+    let activeRequestId = 0;
     let supabase;
 
     function handleAuthSession(session) {
@@ -129,12 +116,15 @@ export default function DashboardLayout({ children }) {
       if (!session) {
         if (signOutInProgressRef.current) return;
         activeUserId = "";
+        activeRequestId += 1;
         setAuthUserId("");
         setUser("");
         setStateLoaded(false);
         setAuthorized(false);
-        setBalanceCents(checkingBalanceCents);
-        setTransactions(initialTransactions);
+        setSessionError("");
+        setBalanceCents(0);
+        setTransactions([]);
+        setAccountData(null);
         setCardLocked(false);
         setProfileImage("");
         router.replace("/login");
@@ -143,57 +133,78 @@ export default function DashboardLayout({ children }) {
 
       if (activeUserId === session.user.id) return;
       activeUserId = session.user.id;
+      const requestId = activeRequestId + 1;
+      activeRequestId = requestId;
       setAuthorized(false);
       setStateLoaded(false);
-      setBalanceCents(checkingBalanceCents);
-      setTransactions(initialTransactions);
+      setSessionError("");
+      setAuthUserId("");
+      setBalanceCents(0);
+      setTransactions([]);
+      setAccountData(null);
       setCardLocked(false);
       setProfileImage("");
 
       const metadataName = getAuthDisplayName(session.user);
-      let displayName = metadataName;
-      let savedState;
-      try {
-        const savedDisplayName = window.sessionStorage.getItem(`orbit-demo-display-name:${session.user.id}`);
-        if (savedDisplayName?.trim()) displayName = savedDisplayName.trim();
-        const storageKey = `orbit-demo-state:${session.user.id}`;
-        savedState = window.sessionStorage.getItem(storageKey);
-        if (!savedState) {
-          savedState = window.sessionStorage.getItem(`orbit-demo-state:${metadataName.toLowerCase()}`);
-          if (!savedState && metadataName.toLowerCase() === "anthony") {
-            savedState = window.sessionStorage.getItem("orbit-demo-state:brandon");
+      setUser(metadataName);
+
+      async function loadAuthenticatedData() {
+        if (!active || activeUserId !== session.user.id || activeRequestId !== requestId) return;
+        try {
+          const savedDisplayName = window.sessionStorage.getItem(`orbit-demo-display-name:${session.user.id}`);
+          if (savedDisplayName?.trim()) setUser(savedDisplayName.trim());
+
+          const preferencesKey = `orbit-dashboard-preferences:${session.user.id}`;
+          const savedPreferences = window.sessionStorage.getItem(preferencesKey);
+          if (savedPreferences) {
+            const parsedPreferences = JSON.parse(savedPreferences);
+            if (!isStoredDashboardPreferences(parsedPreferences)) {
+              throw new Error("The saved dashboard preferences have an unexpected format.");
+            }
+            setCardLocked(parsedPreferences.cardLocked);
+            setProfileImage(parsedPreferences.profileImage || "");
           }
-          if (savedState) window.sessionStorage.setItem(storageKey, savedState);
-        }
-        if (savedState) {
-          const parsedState = JSON.parse(savedState);
-          if (!isStoredPreviewState(parsedState)) {
-            throw new Error("The saved account state has an unexpected format.");
+          window.sessionStorage.removeItem(`orbit-demo-state:${session.user.id}`);
+
+          const [accountResult, transactionResult, cardResult] = await Promise.all([
+            supabase
+              .from("orbit_accounts")
+              .select("id, account_type, display_name, currency, account_suffix, routing_number, balance_cents")
+              .order("account_type"),
+            supabase
+              .from("orbit_transactions")
+              .select("id, account_id, merchant, detail, category, transaction_date, transaction_time, amount_cents, created_at")
+              .order("transaction_date", { ascending: false })
+              .order("created_at", { ascending: false }),
+            supabase
+              .from("orbit_cards")
+              .select("id, account_id, card_name, cardholder_name, card_suffix, network, status, created_at")
+              .order("created_at", { ascending: false }),
+          ]);
+          const queryError = accountResult.error || transactionResult.error || cardResult.error;
+          if (queryError) {
+            throw new Error(`Could not load dashboard records: ${queryError.message}. Run the financial-data migration in the Supabase SQL Editor if it has not been applied.`);
           }
-          const seededTransactionsById = new Map(initialTransactions.map((transaction) => [String(transaction.id), transaction]));
-          setBalanceCents(parsedState.balanceCents);
-          setTransactions(parsedState.transactions.map((transaction) => {
-            const seededTransaction = seededTransactionsById.get(String(transaction.id));
-            return seededTransaction ? { ...transaction, ...seededTransaction } : transaction;
-          }));
-          setCardLocked(parsedState.cardLocked);
-          setProfileImage(parsedState.profileImage || "");
-        }
-      } catch (error) {
-        activeUserId = "";
-        setSessionError(error instanceof SyntaxError
-          ? "The saved account state could not be read. Sign out and sign in again to continue."
-          : error instanceof Error && error.message === "The saved account state has an unexpected format."
+
+          const financialData = normalizeFinancialRecords(accountResult.data, transactionResult.data, cardResult.data);
+          if (!active || activeUserId !== session.user.id || activeRequestId !== requestId) return;
+          setAccountData(financialData);
+          setBalanceCents(financialData.checkingBalanceCents);
+          setTransactions(financialData.transactions);
+          setAuthUserId(session.user.id);
+          setStateLoaded(true);
+          setAuthorized(true);
+        } catch (error) {
+          if (!active || activeUserId !== session.user.id || activeRequestId !== requestId) return;
+          setSessionError(error instanceof Error
             ? error.message
-            : "This browser blocked the saved account state. Enable session storage, then sign in again.");
-        return;
+            : "Could not load dashboard records. Run the financial-data migration in the Supabase SQL Editor and try again.");
+        }
       }
 
-      setSessionError("");
-      setAuthUserId(session.user.id);
-      setUser(displayName);
-      setStateLoaded(true);
-      setAuthorized(true);
+      window.setTimeout(() => {
+        void loadAuthenticatedData();
+      }, 0);
     }
 
     try {
@@ -227,13 +238,13 @@ export default function DashboardLayout({ children }) {
     if (!stateLoaded || !authUserId) return;
     try {
       window.sessionStorage.setItem(
-        `orbit-demo-state:${authUserId}`,
-        JSON.stringify({ version: 1, balanceCents, transactions, cardLocked, profileImage }),
+        `orbit-dashboard-preferences:${authUserId}`,
+        JSON.stringify({ version: 1, cardLocked, profileImage }),
       );
     } catch {
-      setSessionError("The browser could not save this account state. Check session storage before continuing.");
+      setSessionError("The browser could not save dashboard preferences. Check session storage before continuing.");
     }
-  }, [stateLoaded, authUserId, balanceCents, transactions, cardLocked, profileImage]);
+  }, [stateLoaded, authUserId, cardLocked, profileImage]);
 
   useEffect(() => {
     if (!notificationsOpen) return undefined;
@@ -324,6 +335,12 @@ export default function DashboardLayout({ children }) {
     signOutTriggerRef.current?.focus();
   }
 
+  function requestSignOut(trigger) {
+    signOutTriggerRef.current = trigger;
+    setSignOutError("");
+    setSignOutOpen(true);
+  }
+
   async function confirmSignOut() {
     if (signOutInProgressRef.current) return;
     signOutInProgressRef.current = true;
@@ -360,7 +377,7 @@ export default function DashboardLayout({ children }) {
     router.replace("/login");
   }
 
-  function recordDemoPayment({ payee, amountCents, category, memo = "" }) {
+  async function recordDemoPayment({ payee, amountCents, category, memo = "" }) {
     if (!Number.isSafeInteger(amountCents) || amountCents <= 0 || amountCents > balanceCents) {
       throw new RangeError("Enter an amount within the available balance.");
     }
@@ -368,27 +385,60 @@ export default function DashboardLayout({ children }) {
       throw new TypeError("Enter a recipient and choose a supported payment type.");
     }
 
-    const now = new Date();
-    const date = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
-    const paymentDetail = category === "Bills"
-      ? "Bill payment"
-      : category === "Travel"
-        ? "Travel booking"
-        : "Transfer";
-    const detail = memo.trim() ? `${paymentDetail} · Note: ${memo.trim()}` : paymentDetail;
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase.rpc("record_orbit_demo_payment", {
+      p_payee: payee.trim(),
+      p_amount_cents: amountCents,
+      p_category: category,
+      p_memo: memo.trim(),
+    });
+    if (error) {
+      throw new Error(`Could not save this account activity: ${error.message}`);
+    }
+
+    const result = Array.isArray(data) ? data[0] : null;
+    const nextBalanceCents = Number(result?.account_balance_cents);
+    const transactionAmountCents = Number(result?.amount_cents);
+    if (
+      !result
+      || typeof result.transaction_id !== "string"
+      || !Number.isSafeInteger(nextBalanceCents)
+      || nextBalanceCents < 0
+      || !Number.isSafeInteger(transactionAmountCents)
+      || transactionAmountCents !== -amountCents
+      || typeof result.merchant !== "string"
+      || typeof result.detail !== "string"
+      || !["Transfer", "Bills", "Travel"].includes(result.category)
+      || typeof result.transaction_date !== "string"
+      || !/^\d{4}-\d{2}-\d{2}$/.test(result.transaction_date)
+      || typeof result.transaction_time !== "string"
+      || typeof result.transaction_created_at !== "string"
+    ) {
+      throw new Error("The account action was submitted, but Supabase returned an invalid transaction record. Refresh before trying again.");
+    }
+
     const transaction = {
-      id: Date.now(),
-      merchant: category === "Travel" ? `Trip booking · ${payee.trim()}` : category === "Transfer" ? `Transfer to ${payee.trim()}` : payee.trim(),
-      detail,
-      category,
-      date,
-      time: now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
-      amount: -amountCents / 100,
+      id: result.transaction_id,
+      merchant: result.merchant,
+      detail: result.detail,
+      category: result.category,
+      accountId: accountData.accounts.find((account) => account.id === "checking").recordId,
+      date: result.transaction_date,
+      time: result.transaction_time,
+      createdAt: result.transaction_created_at,
+      amount: transactionAmountCents / 100,
     };
 
     setTransactions((current) => [transaction, ...current]);
-    setBalanceCents((current) => current - amountCents);
-    setNotice("The account activity was updated in this browser.");
+    setBalanceCents(nextBalanceCents);
+    setAccountData((current) => current && ({
+      ...current,
+      checkingBalanceCents: nextBalanceCents,
+      accounts: current.accounts.map((account) => account.id === "checking"
+        ? { ...account, balanceCents: nextBalanceCents }
+        : account),
+    }));
+    setNotice("Account activity was saved.");
   }
 
   if (sessionError) {
@@ -439,8 +489,10 @@ export default function DashboardLayout({ children }) {
     setProfileImage,
     balancesVisible,
     setBalancesVisible,
+    accountData,
     notice,
     setNotice,
+    requestSignOut,
     recordDemoPayment,
   };
 
@@ -480,10 +532,7 @@ export default function DashboardLayout({ children }) {
                 aria-expanded={signOutOpen}
                 aria-haspopup="dialog"
                 className="banking-signout-button"
-                onClick={() => {
-                  setSignOutError("");
-                  setSignOutOpen(true);
-                }}
+                onClick={(event) => requestSignOut(event.currentTarget)}
                 ref={signOutTriggerRef}
                 type="button"
               >
@@ -579,11 +628,6 @@ export default function DashboardLayout({ children }) {
               {notice && <div className="banking-notice" role="status"><span>{notice}</span><button aria-label="Dismiss notice" onClick={() => setNotice("")} type="button">×</button></div>}
               {children}
             </main>
-
-            <footer className="banking-footer">
-              <span>Need help?</span>
-              <a href="mailto:identity@orbitbank.com">identity@orbitbank.com</a>
-            </footer>
 
             <nav className="banking-mobile-nav" aria-label="Personal banking">
               {mobileNavigation.map((item) => (
