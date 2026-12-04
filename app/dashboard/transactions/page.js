@@ -49,11 +49,13 @@ export default function TransactionsPage() {
     setPage(1);
   }, [query, type, category, status, direction, startDate, endDate, sortOrder]);
 
-  const pageSize = 5;
+  const pageSize = 30;
   const pageCount = Math.ceil(filteredTransactions.length / pageSize);
   const currentPage = Math.min(page, Math.max(pageCount, 1));
   const firstItemIndex = (currentPage - 1) * pageSize;
   const pageTransactions = filteredTransactions.slice(firstItemIndex, firstItemIndex + pageSize);
+  const visiblePageCount = Math.min(pageCount, 5);
+  const firstVisiblePage = Math.max(1, Math.min(currentPage - 2, pageCount - visiblePageCount + 1));
 
   function clearFilters() {
     setQuery("");
@@ -164,8 +166,8 @@ export default function TransactionsPage() {
                   <button aria-label="Previous page" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)} type="button">
                     <span className="activity-page-chevron is-previous"><AppIcon name="chevron" size={14} /></span>
                   </button>
-                  {Array.from({ length: pageCount }, (_, index) => {
-                    const pageNumber = index + 1;
+                  {Array.from({ length: visiblePageCount }, (_, index) => {
+                    const pageNumber = firstVisiblePage + index;
                     return (
                       <button
                         aria-current={currentPage === pageNumber ? "page" : undefined}
