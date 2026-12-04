@@ -253,7 +253,6 @@ export default function ProfilePage() {
             {savedMessage && <p className="profile-form-success" role="status">{savedMessage}</p>}
             <button className="banking-submit-button" disabled={savingProfile} type="submit">{savingProfile ? "Saving profile…" : "Save profile"}</button>
           </form>
-          <p className="profile-note">Profile details are saved to your Supabase project. This demo is not designed for real identity data; use fictional information only.</p>
         </section>
 
         <aside className="profile-side-column">
@@ -267,10 +266,6 @@ export default function ProfilePage() {
                 <span className="visually-hidden">{balancesVisible ? "Hide balances" : "Show balances"}</span>
               </button>
             </div>
-            <div className="profile-session-info">
-              <AppIcon name="lock" size={17} />
-              <p><b>Supabase-backed profile</b><small>Profile details and simulated account records are stored in your Supabase project; no real bank is connected.</small></p>
-            </div>
             <Link className="profile-help-link" href="/dashboard/help"><AppIcon name="help" size={16} />Help &amp; concept information</Link>
           </section>
 
@@ -281,8 +276,6 @@ export default function ProfilePage() {
             <div className="profile-service-summary">
               <dl>
                 <div><dt>Branch</dt><dd>U.S. Marine Corps</dd></div>
-                <div><dt>Pay source</dt><dd>DFAS military pay · example only</dd></div>
-                <div><dt>Service status</dt><dd>Not provided</dd></div>
               </dl>
             </div>
           </section>
