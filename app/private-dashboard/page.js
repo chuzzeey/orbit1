@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDownToLine, ArrowUpFromLine, ChevronDown, Eye, EyeOff, LogOut, Pencil, Plus, RefreshCw, Search, Trash2, Users, Wallet } from "lucide-react";
 import { getSupabaseClient } from "../../lib/supabase-client";
-import { formatMinorUnits, formatSentenceCase, getTransactionDisplayMerchant, parseAmountToMinorUnits } from "../dashboard/dashboard-data";
+import { formatMinorUnits, getTransactionDisplayDetail, getTransactionDisplayMerchant, parseAmountToMinorUnits } from "../dashboard/dashboard-data";
 
 const transactionCategories = ["Card", "Bills", "Travel", "Transfer", "Income", "Adjustment"];
 
@@ -582,7 +582,7 @@ export default function PrivateDashboardPage() {
                           <div className="private-admin-transaction-copy">
                             <b>{transactionTitle}</b>
                             <small>{transaction.category} · {account?.display_name || "Account"} · {transaction.transaction_date} · {transaction.transaction_time}</small>
-                            {transaction.detail && <small className="private-admin-transaction-reason">{formatSentenceCase(transaction.detail)}</small>}
+                            {transaction.detail && <small className="private-admin-transaction-reason">{getTransactionDisplayDetail({ detail: transaction.detail })}</small>}
                           </div>
                           <strong className={amountCents > 0 ? "is-incoming" : ""}>{amountCents > 0 ? "+" : "−"}{formatMinorUnits(Math.abs(amountCents))}</strong>
                           <button aria-label={`Edit ${transactionTitle}`} className="private-admin-icon-button" disabled={busy} onClick={() => startTransactionEdit(transaction)} type="button"><Pencil size={14} /></button>

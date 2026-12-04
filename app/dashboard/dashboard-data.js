@@ -199,7 +199,11 @@ export function formatSentenceCase(value) {
 }
 
 export function getTransactionDisplayDetail(transaction) {
-  return formatSentenceCase(transaction.detail.replace(" · Card ending ", " · Debit card · "));
+  return formatSentenceCase(
+    transaction.detail
+      .replace(" · Card ending ", " · Debit card · ")
+      .replace(/\s*·\s*simulated\b/gi, " · illustrative"),
+  );
 }
 
 export function getTransactionDisplayMerchant(transaction) {
