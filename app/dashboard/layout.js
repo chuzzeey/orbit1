@@ -395,7 +395,7 @@ export default function DashboardLayout({ children }) {
     return <main className="dashboard-guard"><p>{sessionError}</p><Link href="/login">Return to sign in</Link></main>;
   }
   if (!authorized) {
-    return <main className="dashboard-guard" aria-live="polite">Opening your account…</main>;
+    return <main className="dashboard-guard" aria-live="polite">Fetching details…</main>;
   }
 
   const isOverview = pathname === "/dashboard";
