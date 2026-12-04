@@ -81,7 +81,7 @@ export default function TransactionsPage() {
 
       <section className="banking-panel activity-panel" data-reveal="up">
         <div className="activity-panel-heading" data-reveal="left">
-          <div><h2>Everyday checking</h2><p>{maskAccountSuffix(accountData.checkingSuffix)} <span>·</span> Illustrative activity</p></div>
+          <div><h2>Everyday checking</h2><p>{maskAccountSuffix(accountData.checkingSuffix)}</p></div>
           <span className="account-status-pill"><i />Account activity</span>
         </div>
 

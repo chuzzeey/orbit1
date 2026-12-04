@@ -202,7 +202,7 @@ export function getTransactionDisplayDetail(transaction) {
   return formatSentenceCase(
     transaction.detail
       .replace(" · Card ending ", " · Debit card · ")
-      .replace(/\s*·\s*simulated\b/gi, " · illustrative"),
+      .replace(/\s*·\s*simulated\b/gi, ""),
   );
 }
 
