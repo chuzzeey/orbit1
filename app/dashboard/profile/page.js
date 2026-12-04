@@ -87,7 +87,7 @@ export default function ProfilePage() {
     try {
       await savePersonalProfile({ displayName: name, ...profileFields });
       setName(name.trim());
-      setSavedMessage("Profile details saved to Supabase.");
+      setSavedMessage("Saved");
     } catch (caughtError) {
       setError(caughtError instanceof Error ? caughtError.message : "Profile details could not be saved.");
     } finally {

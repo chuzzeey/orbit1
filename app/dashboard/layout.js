@@ -94,6 +94,10 @@ export default function DashboardLayout({ children }) {
   const signOutInProgressRef = useRef(false);
 
   useEffect(() => {
+    if (notice === "Personal profile saved to Supabase.") setNotice("");
+  }, [notice]);
+
+  useEffect(() => {
     const savedTheme = window.localStorage.getItem("orbit-theme");
     if (savedTheme === "dark") setTheme("dark");
   }, []);
@@ -547,7 +551,6 @@ export default function DashboardLayout({ children }) {
       postalCode: savedProfile.postalCode,
       country: savedProfile.country,
     });
-    setNotice("Personal profile saved to Supabase.");
   }
 
   async function uploadProfilePhoto(imageBlob) {
