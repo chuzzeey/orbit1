@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { AppIcon, TransactionRow } from "./dashboard-components";
 import { DashboardContext } from "./dashboard-context";
 import { checkingBalanceCents, initialTransactions } from "./dashboard-data";
+import { getSupabaseClient } from "../../lib/supabase-client";
 
 const navigationGroups = [
   {
@@ -67,10 +68,17 @@ function isStoredPreviewState(value) {
     && isStoredProfileImage(value.profileImage);
 }
 
+function getAuthDisplayName(authUser) {
+  const metadata = authUser.user_metadata || {};
+  const candidates = [metadata.display_name, metadata.full_name, metadata.name, metadata.service_id];
+  return candidates.find((candidate) => typeof candidate === "string" && candidate.trim())?.trim() || "Service member";
+}
+
 export default function DashboardLayout({ children }) {
   const router = useRouter();
   const pathname = usePathname();
   const [user, setUser] = useState("");
+  const [authUserId, setAuthUserId] = useState("");
   const [authorized, setAuthorized] = useState(false);
   const [sessionError, setSessionError] = useState("");
   const [stateLoaded, setStateLoaded] = useState(false);
@@ -82,8 +90,15 @@ export default function DashboardLayout({ children }) {
   const [notice, setNotice] = useState("");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [theme, setTheme] = useState("light");
+  const [signOutOpen, setSignOutOpen] = useState(false);
+  const [signOutError, setSignOutError] = useState("");
+  const [isSigningOut, setIsSigningOut] = useState(false);
   const notificationMenuRef = useRef(null);
   const notificationButtonRef = useRef(null);
+  const signOutModalRef = useRef(null);
+  const signOutTriggerRef = useRef(null);
+  const signOutCancelRef = useRef(null);
+  const signOutInProgressRef = useRef(false);
 
   useEffect(() => {
     const savedTheme = window.localStorage.getItem("orbit-theme");
@@ -105,76 +120,120 @@ export default function DashboardLayout({ children }) {
   }
 
   useEffect(() => {
-    let demoUser;
-    try {
-      demoUser = window.sessionStorage.getItem("orbit-demo-user");
-      if (demoUser?.trim().toLowerCase() === "brandon") {
-        const oldStateKey = "orbit-demo-state:brandon";
-        const newStateKey = "orbit-demo-state:anthony";
-        const oldState = window.sessionStorage.getItem(oldStateKey);
-        if (oldState && !window.sessionStorage.getItem(newStateKey)) {
-          window.sessionStorage.setItem(newStateKey, oldState);
-        }
-        demoUser = "Anthony";
-        window.sessionStorage.setItem("orbit-demo-user", demoUser);
+    let active = true;
+    let activeUserId = "";
+    let supabase;
+
+    function handleAuthSession(session) {
+      if (!active) return;
+      if (!session) {
+        if (signOutInProgressRef.current) return;
+        activeUserId = "";
+        setAuthUserId("");
+        setUser("");
+        setStateLoaded(false);
+        setAuthorized(false);
+        setBalanceCents(checkingBalanceCents);
+        setTransactions(initialTransactions);
+        setCardLocked(false);
+        setProfileImage("");
+        router.replace("/login");
+        return;
       }
-    } catch {
-      setSessionError("This browser blocked the temporary sign-in session. Enable session storage, then sign in again.");
-      return;
-    }
 
-    if (!demoUser) {
-      router.replace("/login");
-      return;
-    }
+      if (activeUserId === session.user.id) return;
+      activeUserId = session.user.id;
+      setAuthorized(false);
+      setStateLoaded(false);
+      setBalanceCents(checkingBalanceCents);
+      setTransactions(initialTransactions);
+      setCardLocked(false);
+      setProfileImage("");
 
-    const storageKey = `orbit-demo-state:${demoUser.trim().toLowerCase()}`;
-    let savedState;
-    try {
-      savedState = window.sessionStorage.getItem(storageKey);
-    } catch {
-      setSessionError("This browser blocked the saved account state. Enable session storage, then sign in again.");
-      return;
-    }
-
-    if (savedState) {
-      let parsedState;
+      const metadataName = getAuthDisplayName(session.user);
+      let displayName = metadataName;
+      let savedState;
       try {
-        parsedState = JSON.parse(savedState);
-      } catch {
-        setSessionError("The saved account state could not be read. Sign out and sign in again to continue.");
+        const savedDisplayName = window.sessionStorage.getItem(`orbit-demo-display-name:${session.user.id}`);
+        if (savedDisplayName?.trim()) displayName = savedDisplayName.trim();
+        const storageKey = `orbit-demo-state:${session.user.id}`;
+        savedState = window.sessionStorage.getItem(storageKey);
+        if (!savedState) {
+          savedState = window.sessionStorage.getItem(`orbit-demo-state:${metadataName.toLowerCase()}`);
+          if (!savedState && metadataName.toLowerCase() === "anthony") {
+            savedState = window.sessionStorage.getItem("orbit-demo-state:brandon");
+          }
+          if (savedState) window.sessionStorage.setItem(storageKey, savedState);
+        }
+        if (savedState) {
+          const parsedState = JSON.parse(savedState);
+          if (!isStoredPreviewState(parsedState)) {
+            throw new Error("The saved account state has an unexpected format.");
+          }
+          const seededTransactionsById = new Map(initialTransactions.map((transaction) => [String(transaction.id), transaction]));
+          setBalanceCents(parsedState.balanceCents);
+          setTransactions(parsedState.transactions.map((transaction) => {
+            const seededTransaction = seededTransactionsById.get(String(transaction.id));
+            return seededTransaction ? { ...transaction, ...seededTransaction } : transaction;
+          }));
+          setCardLocked(parsedState.cardLocked);
+          setProfileImage(parsedState.profileImage || "");
+        }
+      } catch (error) {
+        activeUserId = "";
+        setSessionError(error instanceof SyntaxError
+          ? "The saved account state could not be read. Sign out and sign in again to continue."
+          : error instanceof Error && error.message === "The saved account state has an unexpected format."
+            ? error.message
+            : "This browser blocked the saved account state. Enable session storage, then sign in again.");
         return;
       }
-      if (!isStoredPreviewState(parsedState)) {
-        setSessionError("The saved account state has an unexpected format. Sign out and sign in again to continue.");
-        return;
-      }
-      const seededTransactionsById = new Map(initialTransactions.map((transaction) => [String(transaction.id), transaction]));
-      setBalanceCents(parsedState.balanceCents);
-      setTransactions(parsedState.transactions.map((transaction) => {
-        const seededTransaction = seededTransactionsById.get(String(transaction.id));
-        return seededTransaction ? { ...transaction, ...seededTransaction } : transaction;
-      }));
-      setCardLocked(parsedState.cardLocked);
-      setProfileImage(parsedState.profileImage || "");
+
+      setSessionError("");
+      setAuthUserId(session.user.id);
+      setUser(displayName);
+      setStateLoaded(true);
+      setAuthorized(true);
     }
 
-    setUser(demoUser);
-    setStateLoaded(true);
-    setAuthorized(true);
+    try {
+      supabase = getSupabaseClient();
+    } catch (error) {
+      setSessionError(error instanceof Error ? error.message : "Supabase authentication is not configured.");
+      return undefined;
+    }
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      handleAuthSession(session);
+    });
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      if (error) {
+        setSessionError("Could not verify your Supabase session. Sign in again to continue.");
+        return;
+      }
+      handleAuthSession(data.session);
+    }).catch(() => {
+      if (active) setSessionError("Could not verify your Supabase session. Check your connection and try again.");
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, [router]);
 
   useEffect(() => {
-    if (!stateLoaded || !user) return;
+    if (!stateLoaded || !authUserId) return;
     try {
       window.sessionStorage.setItem(
-        `orbit-demo-state:${user.trim().toLowerCase()}`,
+        `orbit-demo-state:${authUserId}`,
         JSON.stringify({ version: 1, balanceCents, transactions, cardLocked, profileImage }),
       );
     } catch {
       setSessionError("The browser could not save this account state. Check session storage before continuing.");
     }
-  }, [stateLoaded, user, balanceCents, transactions, cardLocked, profileImage]);
+  }, [stateLoaded, authUserId, balanceCents, transactions, cardLocked, profileImage]);
 
   useEffect(() => {
     if (!notificationsOpen) return undefined;
@@ -202,25 +261,103 @@ export default function DashboardLayout({ children }) {
     setNotificationsOpen(false);
   }, [pathname]);
 
+  useEffect(() => {
+    if (!signOutOpen) return undefined;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    if (isSigningOut) {
+      signOutModalRef.current?.focus();
+    } else {
+      signOutCancelRef.current?.focus();
+    }
+
+    function handleSignOutKeyDown(event) {
+      if (event.key === "Escape") {
+        closeSignOutModal();
+      }
+      if (event.key === "Tab") {
+        const focusable = signOutModalRef.current?.querySelectorAll("button:not(:disabled)");
+        const first = focusable?.[0];
+        const last = focusable?.[focusable.length - 1];
+        if (!focusable?.length) {
+          event.preventDefault();
+          signOutModalRef.current?.focus();
+          return;
+        }
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }
+    }
+
+    document.addEventListener("keydown", handleSignOutKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleSignOutKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [signOutOpen, isSigningOut]);
+
   function updateDisplayName(nextName) {
     const displayName = nextName.trim();
     if (!displayName) return "Enter a display name.";
+    if (!authUserId) return "Your sign-in session has expired. Sign in again before changing your profile.";
 
     try {
-      const currentKey = `orbit-demo-state:${user.trim().toLowerCase()}`;
-      const nextKey = `orbit-demo-state:${displayName.toLowerCase()}`;
-      if (nextKey !== currentKey && window.sessionStorage.getItem(nextKey)) {
-        return "That name already has a saved profile in this browser. Choose another name.";
-      }
-      const savedState = window.sessionStorage.getItem(currentKey);
-      if (savedState && nextKey !== currentKey) window.sessionStorage.setItem(nextKey, savedState);
-      window.sessionStorage.setItem("orbit-demo-user", displayName);
+      window.sessionStorage.setItem(`orbit-demo-display-name:${authUserId}`, displayName);
       setUser(displayName);
       setNotice("Profile name updated for this browser session.");
       return "";
     } catch {
       return "The browser could not save this profile change. Check session storage and try again.";
     }
+  }
+
+  function closeSignOutModal() {
+    if (isSigningOut) return;
+    setSignOutOpen(false);
+    setSignOutError("");
+    signOutTriggerRef.current?.focus();
+  }
+
+  async function confirmSignOut() {
+    if (signOutInProgressRef.current) return;
+    signOutInProgressRef.current = true;
+    setIsSigningOut(true);
+    setSignOutError("");
+    const signOutStartedAt = Date.now();
+    let errorMessage = "";
+
+    try {
+      const supabase = getSupabaseClient();
+      try {
+        const { error } = await supabase.auth.signOut({ scope: "local" });
+        if (error) {
+          errorMessage = "Sign out could not be completed. Check your connection and try again.";
+        }
+      } catch {
+        errorMessage = "Sign out could not be completed. Check your connection and try again.";
+      }
+    } catch (error) {
+      errorMessage = error instanceof Error ? error.message : "Supabase sign out is unavailable.";
+    }
+
+    const remainingLoaderTime = Math.max(0, 5000 - (Date.now() - signOutStartedAt));
+    await new Promise((resolve) => setTimeout(resolve, remainingLoaderTime));
+    if (errorMessage) {
+      signOutInProgressRef.current = false;
+      setIsSigningOut(false);
+      setSignOutError(errorMessage);
+      return;
+    }
+
+    setSignOutOpen(false);
+    setSignOutError("");
+    router.replace("/login");
   }
 
   function recordDemoPayment({ payee, amountCents, category, memo = "" }) {
@@ -338,6 +475,21 @@ export default function DashboardLayout({ children }) {
                 <AppIcon name="chevron" size={15} />
               </Link>
               <Link className={`banking-support-link${isActive("/dashboard/help") ? " active" : ""}`} href="/dashboard/help"><AppIcon name="help" size={16} />Help & support</Link>
+              <button
+                aria-controls="sign-out-dialog"
+                aria-expanded={signOutOpen}
+                aria-haspopup="dialog"
+                className="banking-signout-button"
+                onClick={() => {
+                  setSignOutError("");
+                  setSignOutOpen(true);
+                }}
+                ref={signOutTriggerRef}
+                type="button"
+              >
+                <AppIcon name="logout" size={16} />
+                Sign out
+              </button>
               <p className="banking-sidebar-disclosure">Fictional concept · no live banking connection</p>
             </div>
           </aside>
@@ -439,6 +591,61 @@ export default function DashboardLayout({ children }) {
             </nav>
           </div>
         </div>
+        {signOutOpen && (
+          <div
+            className="signout-modal-backdrop"
+            onClick={(event) => {
+              if (!isSigningOut && event.target === event.currentTarget) closeSignOutModal();
+            }}
+          >
+            <section
+              aria-describedby="sign-out-description"
+              aria-labelledby="sign-out-title"
+              aria-modal="true"
+              aria-busy={isSigningOut}
+              className="signout-modal"
+              id="sign-out-dialog"
+              ref={signOutModalRef}
+              role="dialog"
+              tabIndex={-1}
+            >
+              <span className="signout-modal-icon"><AppIcon name="logout" size={20} /></span>
+              <p className="banking-eyebrow">END SESSION</p>
+              <h2 id="sign-out-title">Sign out of Orbit?</h2>
+              <p className="signout-modal-copy" id="sign-out-description">
+                Your session will end. You’ll need your Service ID and access code to sign in again.
+              </p>
+              {signOutError && <p className="signout-modal-error" role="alert">{signOutError}</p>}
+              <div className="signout-modal-actions">
+                <button className="signout-cancel-button" disabled={isSigningOut} onClick={closeSignOutModal} ref={signOutCancelRef} type="button">
+                  Stay signed in
+                </button>
+                <button className="signout-confirm-button" disabled={isSigningOut} onClick={confirmSignOut} type="button">
+                  {isSigningOut && <span aria-hidden="true" className="signout-loading-spinner" />}
+                  {isSigningOut ? "Signing out…" : "Sign out"}
+                </button>
+              </div>
+            </section>
+          </div>
+        )}
+        {isSigningOut && (
+          <div aria-atomic="true" aria-live="polite" className="auth-loading-backdrop" role="status">
+            <div className="auth-loading-panel">
+              <div className="auth-loading-brand">
+                <span aria-hidden="true" className="brand-mini-mark" />
+                <span>orbit</span>
+              </div>
+              <div className="auth-loading-content">
+                <span aria-hidden="true" className="auth-loading-orbit"><span /></span>
+                <div>
+                  <p className="auth-loading-label">SECURE SESSION</p>
+                  <strong>Securing your session</strong>
+                  <p className="auth-loading-copy">Your session is ending. You’ll be returned to sign in shortly.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </DashboardContext.Provider>
   );

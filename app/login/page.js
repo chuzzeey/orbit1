@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { getSupabaseClient } from "../../lib/supabase-client";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -9,21 +10,95 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [requestAccessOpen, setRequestAccessOpen] = useState(false);
+  const requestAccessModalRef = useRef(null);
+  const requestAccessTriggerRef = useRef(null);
+  const requestAccessCloseRef = useRef(null);
 
-  function signIn(event) {
-    event.preventDefault();
-    setError("");
+  useEffect(() => {
+    if (!requestAccessOpen) return undefined;
 
-    if (serviceId.trim().toUpperCase() !== "BB-0436" || password !== "4356") {
-      setError("Those credentials do not match command records. Verify your issued credentials.");
-      return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    requestAccessCloseRef.current?.focus();
+
+    function handleRequestAccessKeyDown(event) {
+      if (event.key === "Escape") {
+        closeRequestAccess();
+      }
+      if (event.key === "Tab") {
+        const focusable = requestAccessModalRef.current?.querySelectorAll("button:not(:disabled)");
+        const first = focusable?.[0];
+        const last = focusable?.[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }
     }
 
+    document.addEventListener("keydown", handleRequestAccessKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleRequestAccessKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [requestAccessOpen]);
+
+  function closeRequestAccess() {
+    setRequestAccessOpen(false);
+    requestAccessTriggerRef.current?.focus();
+  }
+
+  async function signIn(event) {
+    event.preventDefault();
+    setError("");
+    if (!/^\d{6}$/.test(password)) {
+      setError("Enter your six-digit access code.");
+      return;
+    }
+    setIsSubmitting(true);
+
     try {
-      window.sessionStorage.setItem("orbit-demo-user", "Anthony");
-      router.push("/dashboard");
+      const response = await fetch("/api/auth/service-id", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ serviceId, accessCode: password }),
+      });
+      let result;
+      try {
+        result = await response.json();
+      } catch {
+        setError("The sign-in service returned an unreadable response. Try again shortly.");
+        return;
+      }
+
+      if (!response.ok) {
+        setError(typeof result.error === "string" ? result.error : "Unable to sign in. Try again.");
+        return;
+      }
+      if (typeof result.access_token !== "string" || typeof result.refresh_token !== "string") {
+        setError("The sign-in service returned incomplete credentials. Try again shortly.");
+        return;
+      }
+
+      const { error: sessionError } = await getSupabaseClient().auth.setSession({
+        access_token: result.access_token,
+        refresh_token: result.refresh_token,
+      });
+      if (sessionError) {
+        setError("Your secure session could not be established. Try again.");
+        return;
+      }
+
+      router.replace("/dashboard");
     } catch {
-      setError("The access session could not be established. Enable browser session storage and retry.");
+      setError("The sign-in service is unavailable. Check your connection and try again.");
+    } finally {
+      setIsSubmitting(false);
     }
   }
 
@@ -41,7 +116,7 @@ export default function LoginPage() {
         <section className="auth-story">
           <p className="auth-kicker">Welcome aboard, Commander.</p>
           <h1>Your money,<br /><span>in good orbit.</span></h1>
-          <p className="auth-story-copy">Manage your military finances from one place. Sign in to review accounts, spending, and savings in the Orbit demo dashboard.</p>
+          <p className="auth-story-copy">Manage your military finances from one place. Sign in to review accounts, spending, and savings in your Orbit dashboard.</p>
         </section>
 
         <section className="auth-card" aria-labelledby="login-title">
@@ -49,11 +124,12 @@ export default function LoginPage() {
           <h2 id="login-title">Access Orbit</h2>
           <p className="auth-intro">Enter your issued credentials to establish command access.</p>
 
-          <form autoComplete="off" className="auth-form" onSubmit={signIn}>
+          <form aria-busy={isSubmitting} autoComplete="off" className="auth-form" onSubmit={signIn}>
             <label htmlFor="service-id">Service ID</label>
             <input
               autoComplete="new-password"
               id="service-id"
+              maxLength={32}
               name="service-id"
               onChange={(event) => setServiceId(event.target.value)}
               placeholder="Enter Service ID"
@@ -66,11 +142,15 @@ export default function LoginPage() {
               <input
                 autoComplete="new-password"
                 id="password"
+                  inputMode="numeric"
+                  maxLength={6}
                 name="password"
-                onChange={(event) => setPassword(event.target.value)}
+                  onChange={(event) => setPassword(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                  pattern="[0-9]{6}"
                 placeholder="Enter access code"
                 required
                 type={showPassword ? "text" : "password"}
+                  title="Enter a six-digit access code"
                 value={password}
               />
               <button type="button" onClick={() => setShowPassword((visible) => !visible)}>
@@ -79,12 +159,81 @@ export default function LoginPage() {
             </div>
 
             {error && <p className="auth-error" role="alert">{error}</p>}
-            <button className="auth-submit" type="submit">Establish access</button>
+            <button aria-busy={isSubmitting} className="auth-submit" disabled={isSubmitting} type="submit">
+              {isSubmitting && <span aria-hidden="true" className="auth-loading-spinner" />}
+              {isSubmitting ? "Establishing access…" : "Establish access"}
+            </button>
           </form>
 
-          <p className="auth-switch">Awaiting clearance? <a href="/signup">Request access</a></p>
+          <p className="auth-switch">
+            Awaiting clearance?{" "}
+            <button
+              onClick={() => setRequestAccessOpen(true)}
+              ref={requestAccessTriggerRef}
+              type="button"
+            >
+              Request access
+            </button>
+          </p>
         </section>
       </main>
+      {requestAccessOpen && (
+        <div
+          className="auth-modal-backdrop"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeRequestAccess();
+          }}
+        >
+          <section
+            aria-describedby="request-access-description"
+            aria-labelledby="request-access-title"
+            aria-modal="true"
+            className="auth-request-modal"
+            ref={requestAccessModalRef}
+            role="dialog"
+            tabIndex={-1}
+          >
+            <button
+              aria-label="Close request access dialog"
+              className="auth-modal-close"
+              onClick={closeRequestAccess}
+              ref={requestAccessCloseRef}
+              type="button"
+            >
+              ×
+            </button>
+            <span className="auth-modal-icon" aria-hidden="true">
+              <span />
+            </span>
+            <p className="auth-kicker">SERVICE ACCESS</p>
+            <h2 id="request-access-title">Request access</h2>
+            <p className="auth-modal-copy" id="request-access-description">
+              Contact your administrator to provision your Service ID. Once approved, sign in with your Service ID and six-digit access code.
+            </p>
+            <button className="auth-submit auth-modal-submit" onClick={closeRequestAccess} type="button">
+              Return to sign in
+            </button>
+          </section>
+        </div>
+      )}
+      {isSubmitting && (
+        <div aria-atomic="true" aria-live="polite" className="auth-loading-backdrop" role="status">
+          <div className="auth-loading-panel">
+            <div className="auth-loading-brand">
+              <span aria-hidden="true" className="brand-mini-mark" />
+              <span>orbit</span>
+            </div>
+            <div className="auth-loading-content">
+              <span aria-hidden="true" className="auth-loading-orbit"><span /></span>
+              <div>
+                <p className="auth-loading-label">SECURE ACCESS</p>
+                <strong>Verifying your credentials</strong>
+                <p className="auth-loading-copy">This should only take a moment.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       <footer className="auth-footer"><a href="/">← Back to Orbit home</a></footer>
     </div>
   );

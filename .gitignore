@@ -5,3 +5,5 @@ node_modules/
 *.tsbuildinfo
 /.DS_Store
 /aurelia/
+/.env.local
+/.env.*.local
