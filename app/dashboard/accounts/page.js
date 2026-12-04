@@ -103,7 +103,6 @@ export default function AccountsPage() {
           <div data-reveal="right" data-reveal-delay="3"><dt>Identifiers</dt><dd>Masked for privacy</dd></div>
           <div data-reveal="right" data-reveal-delay="4"><dt>View</dt><dd>Account overview</dd></div>
         </dl>
-        <p>Only account endings are shown here. Full account identifiers are not available.</p>
       </section>
       <ScrollReveal />
     </div>

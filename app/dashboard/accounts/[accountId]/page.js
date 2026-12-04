@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Check, Copy, CreditCardReader, Eye, ShieldCheck, X } from "lucide-react";
+import { Check, Copy, CreditCardReader, Eye } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { AppIcon, MoneyAmount, TransactionRow } from "../../dashboard-components";
 import { useDashboard } from "../../dashboard-context";
 import { maskAccountSuffix } from "../../dashboard-data";
+import AccountVerificationModal from "../../account-verification-modal";
 
 function CopyableDetailRow({ label, value, field, copiedField, onCopy }) {
   const isCopied = copiedField === field;
@@ -40,38 +40,13 @@ export default function AccountDetailPage() {
   const [copiedField, setCopiedField] = useState("");
   const [copyError, setCopyError] = useState("");
   const [accountNumberModalOpen, setAccountNumberModalOpen] = useState(false);
-  const [lostPhoneAccessOpen, setLostPhoneAccessOpen] = useState(false);
-  const [otpDigits, setOtpDigits] = useState(Array(6).fill(""));
-  const [otpError, setOtpError] = useState("");
-  const [verificationStatus, setVerificationStatus] = useState("idle");
   const copyTimer = useRef(null);
-  const verificationTimer = useRef(null);
   const accountNumberTriggerRef = useRef(null);
-  const accountNumberModalCloseRef = useRef(null);
-  const otpInputRefs = useRef([]);
   const account = accountData.accounts.find((item) => item.id === accountId);
 
   useEffect(() => () => {
     if (copyTimer.current) window.clearTimeout(copyTimer.current);
-    if (verificationTimer.current) window.clearTimeout(verificationTimer.current);
   }, []);
-
-  useEffect(() => {
-    if (accountNumberModalOpen) accountNumberModalCloseRef.current?.focus();
-  }, [accountNumberModalOpen]);
-
-  useEffect(() => {
-    if (!accountNumberModalOpen) return;
-
-    const previousOverflow = document.body.style.overflow;
-    document.documentElement.classList.add("account-modal-open");
-    document.body.style.overflow = "hidden";
-
-    return () => {
-      document.documentElement.classList.remove("account-modal-open");
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [accountNumberModalOpen]);
 
   if (!account) {
     return (
@@ -108,67 +83,6 @@ export default function AccountDetailPage() {
 
   function openAccountNumberModal() {
     setAccountNumberModalOpen(true);
-  }
-
-  function closeAccountNumberModal() {
-    if (verificationTimer.current) window.clearTimeout(verificationTimer.current);
-    setAccountNumberModalOpen(false);
-    setOtpDigits(Array(6).fill(""));
-    setOtpError("");
-    setVerificationStatus("idle");
-    setLostPhoneAccessOpen(false);
-    accountNumberTriggerRef.current?.focus();
-  }
-
-  function updateOtpDigit(index, value) {
-    if (verificationStatus !== "idle") return;
-    const digit = value.replace(/\D/g, "").slice(-1);
-    setOtpDigits((current) => {
-      const next = [...current];
-      next[index] = digit;
-      return next;
-    });
-    setOtpError("");
-
-    if (digit && index < 5) otpInputRefs.current[index + 1]?.focus();
-  }
-
-  function handleOtpKeyDown(index, event) {
-    if (verificationStatus !== "idle") return;
-    if (event.key === "Backspace" && !otpDigits[index] && index > 0) {
-      otpInputRefs.current[index - 1]?.focus();
-    }
-  }
-
-  function handleOtpPaste(event) {
-    if (verificationStatus !== "idle") return;
-    event.preventDefault();
-    const digits = event.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
-    if (!digits) return;
-
-    setOtpDigits(Array.from({ length: 6 }, (_, index) => digits[index] || ""));
-    setOtpError("");
-    otpInputRefs.current[Math.min(digits.length, 6) - 1]?.focus();
-  }
-
-  function verifyOtp(event) {
-    event.preventDefault();
-    if (verificationStatus === "error") {
-      setOtpDigits(Array(6).fill(""));
-      setOtpError("");
-      setVerificationStatus("idle");
-      window.setTimeout(() => otpInputRefs.current[0]?.focus(), 0);
-      return;
-    }
-
-    setOtpError("");
-    setVerificationStatus("verifying");
-    verificationTimer.current = window.setTimeout(() => {
-      setVerificationStatus("error");
-      verificationTimer.current = window.setTimeout(() => {
-        closeAccountNumberModal();
-      }, 3000);
-    }, 1500);
   }
 
   return (
@@ -230,7 +144,7 @@ export default function AccountDetailPage() {
                 </button>
               </dd>
             </div>
-            <CopyableDetailRow copiedField={copiedField} field="pay-source" label="Military pay source" onCopy={copyAccountDetail} value="Defense Finance and Accounting Service (DFAS)" />
+            <CopyableDetailRow copiedField={copiedField} field="pay-source" label="Pay-source reference" onCopy={copyAccountDetail} value="DFAS MIL PAY · illustrative only" />
             <CopyableDetailRow copiedField={copiedField} field="account-type" label="Account type" onCopy={copyAccountDetail} value={account.type} />
             <div>
               <dt>Rank</dt>
@@ -249,114 +163,11 @@ export default function AccountDetailPage() {
           {copyError && <p className="account-detail-copy-error" role="alert">{copyError}</p>}
         </section>
       </div>
-      {accountNumberModalOpen && typeof document !== "undefined" && createPortal(
-        <div
-          className="account-otp-backdrop"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) closeAccountNumberModal();
-          }}
-        >
-          <section
-            aria-describedby="account-otp-description"
-            aria-labelledby="account-otp-title"
-            aria-modal="true"
-            className="account-otp-modal"
-            onKeyDown={(event) => {
-              if (event.key === "Escape") closeAccountNumberModal();
-              if (event.key === "Tab") {
-                const focusable = event.currentTarget.querySelectorAll("button:not(:disabled), input:not(:disabled)");
-                const first = focusable[0];
-                const last = focusable[focusable.length - 1];
-                if (event.shiftKey && document.activeElement === first) {
-                  event.preventDefault();
-                  last?.focus();
-                } else if (!event.shiftKey && document.activeElement === last) {
-                  event.preventDefault();
-                  first?.focus();
-                }
-              }
-            }}
-            role="dialog"
-          >
-            <button aria-label="Close verification dialog" className="account-otp-close" onClick={closeAccountNumberModal} ref={accountNumberModalCloseRef} type="button">
-              <X aria-hidden="true" size={17} />
-            </button>
-            <span className="account-otp-icon"><ShieldCheck aria-hidden="true" size={21} /></span>
-            <p className="banking-eyebrow">MILITARY ACCOUNT SECURITY</p>
-            <h2 id="account-otp-title">Restricted Account Information</h2>
-            <p className="account-otp-description" id="account-otp-description">
-              This account information is protected by military financial security protocols. Identity verification is required before the full account number can be accessed.
-            </p>
-            <p className="account-otp-verification-label">VERIFICATION REQUIRED</p>
-            <p className="account-otp-verification-copy">Enter the six digit security code for your registered mobile number.</p>
-            <div aria-label="Six-digit one-time code" className="account-otp-inputs">
-              {Array.from({ length: 6 }, (_, index) => (
-                <input
-                  aria-label={`One-time code digit ${index + 1}`}
-                  autoComplete={index === 0 ? "one-time-code" : "off"}
-                  disabled={verificationStatus !== "idle"}
-                  inputMode="numeric"
-                  key={index}
-                  maxLength={1}
-                  onChange={(event) => updateOtpDigit(index, event.target.value)}
-                  onKeyDown={(event) => handleOtpKeyDown(index, event)}
-                  onPaste={handleOtpPaste}
-                  ref={(input) => {
-                    otpInputRefs.current[index] = input;
-                  }}
-                  type="text"
-                  value={otpDigits[index]}
-                />
-              ))}
-            </div>
-            <div className="account-otp-destination">
-              <span>REGISTERED PHONE NUMBER</span>
-              <b>+1 (***) ***-0148</b>
-              <button
-                aria-controls="account-otp-access-help"
-                aria-expanded={lostPhoneAccessOpen}
-                className="account-otp-help-link"
-                onClick={() => setLostPhoneAccessOpen((open) => !open)}
-                type="button"
-              >
-                Lost access to this number?
-              </button>
-            </div>
-            {lostPhoneAccessOpen && (
-              <div className="account-otp-access-help" id="account-otp-access-help" role="note">
-                <strong>In-person verification required</strong>
-                <p>
-                  To update your registered number or credentials, visit the authorized head office at your assigned camp in person. Staff will verify your identity before making changes. For your security, these updates cannot be completed online or by phone.
-                </p>
-              </div>
-            )}
-            {verificationStatus === "error" && (
-              <div className="account-otp-error" role="alert" aria-live="assertive">
-                <strong>Verification couldn’t be completed</strong>
-                <p>We couldn’t complete your verification at this time. Please try again shortly.</p>
-              </div>
-            )}
-            <button
-              className="banking-submit-button account-otp-submit"
-              disabled={verificationStatus === "verifying" || (verificationStatus === "idle" && otpDigits.some((digit) => digit === ""))}
-              onClick={verifyOtp}
-              type="button"
-            >
-              {verificationStatus === "verifying" ? (
-                <><span className="account-otp-spinner" aria-hidden="true" />Verifying…</>
-              ) : verificationStatus === "error" ? (
-                "Try Again"
-              ) : (
-                "Verify & Reveal Account"
-              )}
-            </button>
-            <div className="account-otp-resend">
-              <span>Didn’t receive a code?</span>
-              <button disabled type="button">Resend code</button>
-            </div>
-          </section>
-        </div>,
-        document.body
+      {accountNumberModalOpen && (
+        <AccountVerificationModal
+          onClose={() => setAccountNumberModalOpen(false)}
+          triggerRef={accountNumberTriggerRef}
+        />
       )}
     </div>
   );

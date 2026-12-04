@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AppIcon, MoneyAmount } from "../dashboard-components";
 import { useDashboard } from "../dashboard-context";
 import { formatMinorUnits, maskAccountSuffix, parseAmountToMinorUnits } from "../dashboard-data";
+import AccountVerificationModal from "../account-verification-modal";
 import ScrollReveal from "../../scroll-reveal";
 
 const paymentTypes = [
@@ -35,6 +36,7 @@ export default function TransferPage() {
   const router = useRouter();
   const { balanceCents, accountData, recordDemoPayment } = useDashboard();
   const submissionLock = useRef(false);
+  const reviewTriggerRef = useRef(null);
   const [category, setCategory] = useState("Transfer");
   const [payee, setPayee] = useState("");
   const [amount, setAmount] = useState("");
@@ -42,6 +44,7 @@ export default function TransferPage() {
   const [error, setError] = useState("");
   const [reviewing, setReviewing] = useState(false);
   const [processing, setProcessing] = useState(false);
+  const [verificationModalOpen, setVerificationModalOpen] = useState(false);
 
   function reviewPayment(event) {
     event.preventDefault();
@@ -60,7 +63,7 @@ export default function TransferPage() {
       setError("That amount is higher than your available balance.");
       return;
     }
-    setReviewing(true);
+    setVerificationModalOpen(true);
   }
 
   async function confirmPayment() {
@@ -143,7 +146,7 @@ export default function TransferPage() {
 
               {error && <p className="transfer-error" role="alert">{error}</p>}
               <p className="transfer-demo-disclaimer"><AppIcon name="help" size={16} /> Review the details before continuing.</p>
-              <button className="banking-submit-button" type="submit">Review {paymentNouns[category]} <AppIcon name="chevron" size={16} /></button>
+              <button aria-haspopup="dialog" className="banking-submit-button" ref={reviewTriggerRef} type="submit">Review {paymentNouns[category]} <AppIcon name="chevron" size={16} /></button>
             </form>
           ) : (
             <div className="transfer-review">
@@ -182,10 +185,15 @@ export default function TransferPage() {
               <li data-reveal="up" data-reveal-delay="2"><span>2</span><p>Review the information before continuing.</p></li>
               <li data-reveal="up" data-reveal-delay="3"><span>3</span><p>Review the result in account activity.</p></li>
             </ol>
-            <div className="transfer-security-note" data-reveal="up" data-reveal-delay="4"><AppIcon name="help" size={16} /><p>This action updates account activity within the interface.</p></div>
           </section>
         </aside>
       </div>
+      {verificationModalOpen && (
+        <AccountVerificationModal
+          onClose={() => setVerificationModalOpen(false)}
+          triggerRef={reviewTriggerRef}
+        />
+      )}
       <ScrollReveal />
     </div>
   );

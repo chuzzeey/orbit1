@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { ArrowDownUp, CircleDollarSign } from "lucide-react";
+import { useRef, useState } from "react";
+import { ArrowDownUp, ArrowRight, CircleDollarSign } from "lucide-react";
+import AccountVerificationModal from "../account-verification-modal";
 
 const currencies = ["USD", "EUR", "GBP", "CAD"];
 const usdValueByCurrency = { USD: 1, EUR: 1.09, GBP: 1.27, CAD: 0.73 };
@@ -19,6 +20,8 @@ export default function ConvertPage() {
   const [amount, setAmount] = useState("100.00");
   const [fromCurrency, setFromCurrency] = useState("USD");
   const [toCurrency, setToCurrency] = useState("EUR");
+  const [verificationModalOpen, setVerificationModalOpen] = useState(false);
+  const convertTriggerRef = useRef(null);
   const numericAmount = Number(amount);
   const validAmount = amount.trim() !== "" && Number.isFinite(numericAmount) && numericAmount >= 0;
   const rate = usdValueByCurrency[fromCurrency] / usdValueByCurrency[toCurrency];
@@ -92,19 +95,35 @@ export default function ConvertPage() {
           <p className="convert-rate-line">
             1 {fromCurrency} = {rate.toFixed(4)} {toCurrency}
           </p>
+          <button
+            aria-haspopup="dialog"
+            className="banking-submit-button"
+            disabled={!validAmount || numericAmount <= 0}
+            onClick={() => setVerificationModalOpen(true)}
+            ref={convertTriggerRef}
+            type="button"
+          >
+            Convert now <ArrowRight aria-hidden="true" size={16} />
+          </button>
         </section>
 
         <aside className="convert-summary-panel">
           <span className="convert-summary-orbit" aria-hidden="true" />
-          <p className="banking-eyebrow">ILLUSTRATIVE RATE</p>
+          <p className="banking-eyebrow">ESTIMATED RATE</p>
           <strong>{rate.toFixed(4)} <span>{toCurrency}</span></strong>
           <p>For every 1 {fromCurrency}</p>
           <div className="convert-demo-note">
-            <span>Conversion estimate</span>
-            <p>Rates are illustrative values. No currency is exchanged and account balances remain unchanged.</p>
+            <span>Estimate only</span>
+            <p>No currency conversion is processed here; account balances remain unchanged.</p>
           </div>
         </aside>
       </div>
+      {verificationModalOpen && (
+        <AccountVerificationModal
+          onClose={() => setVerificationModalOpen(false)}
+          triggerRef={convertTriggerRef}
+        />
+      )}
     </div>
   );
 }
